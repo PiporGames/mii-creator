@@ -23,7 +23,6 @@ const audio = document.querySelector("audio")!;
 const sounds = getSoundManager();
 let editor: MiiEditor;
 let library: MiiLibrary;
-let effectsReady: Promise<void>;
 language.value = localStorage.getItem("editmii.lang") === "en" ? "en" : "es";
 const text = (es: string, en: string) => language.value === "en" ? en : es;
 
@@ -31,8 +30,7 @@ function translate() {
   document.documentElement.lang = language.value;
   const en: Record<string, string> = {
     "Nuevo": "New", "Abrir": "Open", "Exportar .RSD": "Export .RSD", "Ajustes": "Settings",
-    "Idioma": "Language", "Música": "Music", "Efectos de sonido": "Sound effects", "Listo": "Done",
-    "Probar sonido": "Test sound"
+    "Idioma": "Language", "Música": "Music", "Efectos de sonido": "Sound effects", "Listo": "Done"
   };
   document.querySelectorAll<HTMLElement>("[data-t]").forEach(el => {
     const key = el.dataset.t!;
@@ -68,29 +66,6 @@ effects.onchange = () => {
     startAudio();
     playSound("select");
   } else sounds.mute();
-};
-$("test-audio").onclick = async () => {
-  const status = $("audio-status");
-  status.hidden = false;
-  startAudio();
-  if (!music.checked && !effects.checked) {
-    status.textContent = text("Activa la música o los efectos para probarlos.", "Enable music or effects to test them.");
-    return;
-  }
-  try {
-    if (effects.checked) {
-      await sounds.audioContext.resume();
-      await effectsReady;
-      if (!sounds.soundBufs.select) throw new Error("select");
-      playSound("select");
-    }
-    if (music.checked) await audio.play();
-    status.textContent = text("Prueba en reproducción. Si no se oye, revisa la salida y el mezclador de Windows.",
-      "Test playing. If you hear nothing, check your output and the Windows volume mixer.");
-  } catch {
-    status.textContent = text("No se pudo reproducir el audio. Comprueba los archivos y la salida de sonido.",
-      "Audio could not play. Check the audio files and output device.");
-  }
 };
 
 async function openFile(source: File): Promise<OpenedFile> {
@@ -166,7 +141,7 @@ async function start() {
   for (const [label, value] of shaders) shader.add(new Option(label, value));
   translate();
   shader.value = await getSetting("shaderType");
-  effectsReady = loadBaseSounds().catch(console.warn);
+  loadBaseSounds().catch(console.warn);
   await prepareFFLAsync();
   editor = new MiiEditor();
   await editor.initialized;
