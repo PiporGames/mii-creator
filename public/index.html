@@ -19,7 +19,6 @@
         <button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg><span data-t="Abrir"></span></button>
         <input hidden type="file" id="file" accept=".dat,.rsd,.rcd,.miigx,.mae,.mii">
         <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-t="Exportar .RSD"></span></button>
-        <button id="export-rcd" title="RCD">RCD</button>
         <button id="settings" data-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
       </div>
     </header>
@@ -42,25 +41,24 @@
             <button id="db-import"></button>
             <button id="db-settings"></button>
           </div>
-          <div class="library-actions library-selection">
-            <strong id="db-selection"></strong>
-            <button id="db-edit"></button>
-            <button id="db-rcd"></button>
-            <button id="db-rsd"></button>
-            <button id="db-delete"></button>
-          </div>
-          <div class="library-actions library-file-actions">
-            <button id="db-export"></button>
-            <button id="db-close"></button>
-            <form method="dialog"><button id="db-dismiss" autofocus></button></form>
-          </div>
           <p id="db-dialog-status" role="status"></p>
         </aside>
         <section class="library-list" aria-labelledby="db-heading">
           <div class="library-grid" id="db-cards"></div>
           <p id="db-empty" hidden></p>
+          <button id="db-export" hidden></button>
         </section>
       </div>
+    </dialog>
+    <dialog id="mii-actions" aria-labelledby="db-selection">
+      <h2 id="db-selection"></h2>
+      <div class="mii-action-buttons">
+        <button id="db-edit" autofocus></button>
+        <button id="db-rsd"></button>
+        <button id="db-delete"></button>
+        <form method="dialog"><button id="db-dismiss"></button></form>
+      </div>
+      <p id="db-action-status" role="status" hidden></p>
     </dialog>
     <dialog id="settings-dialog" aria-labelledby="heading">
       <form method="dialog">
@@ -69,6 +67,8 @@
         <label>Shader<select id="shader"></select></label>
         <label><span data-t="Música"></span><input type="checkbox" id="music"></label>
         <label><span data-t="Efectos de sonido"></span><input type="checkbox" id="effects"></label>
+        <button type="button" id="test-audio" data-t="Probar sonido"></button>
+        <p id="audio-status" role="status" hidden></p>
         <button data-t="Listo"></button>
       </form>
     </dialog>

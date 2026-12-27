@@ -27,8 +27,8 @@ export function download(bytes: Uint8Array<ArrayBuffer>, name: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
-export function miiFilename(mii: Mii, format: "rcd" | "rsd") {
-  return mii.nickname.trim().replace(/[\\/:*?"<>|]/g, "_") + "." + format.toUpperCase();
+export function miiFilename(mii: Mii) {
+  return mii.nickname.trim().replace(/[\\/:*?"<>|]/g, "_") + ".RSD";
 }
 
 const button = (id: string) => document.querySelector<HTMLButtonElement>(`#db-${id}`)!;
@@ -44,6 +44,8 @@ export class MiiLibrary {
   private busy = false;
   private readonly panel = document.querySelector<HTMLElement>("#library")!;
   private readonly menu = document.querySelector<HTMLDialogElement>("#mii-library")!;
+  private readonly actions = document.querySelector<HTMLDialogElement>("#mii-actions")!;
+  private readonly actionStatus = document.querySelector<HTMLElement>("#db-action-status")!;
   private readonly cards = document.querySelector<HTMLElement>("#db-cards")!;
   private readonly status = document.querySelector<HTMLElement>("#db-status")!;
   private readonly portraits = new MiiPortraits();
@@ -62,15 +64,15 @@ export class MiiLibrary {
     button("new").onclick = () => void this.newMii();
     button("import").onclick = () => document.querySelector<HTMLButtonElement>("#open")!.click();
     button("settings").onclick = () => document.querySelector<HTMLButtonElement>("#settings")!.click();
-    for (const format of ["rcd", "rsd"] as const) {
-      button(format).onclick = () => void this.run(async () => {
-        await this.flush(true);
-        if (!this.db || this.selected < 0) return;
-        const mii = new Mii(this.db.record(this.selected));
-        download(mii.export(format), miiFilename(mii, format));
-      });
+    button("rsd").onclick = () => void this.run(async () => {
+      await this.flush(true);
+      if (!this.db || this.selected < 0) return;
+      const mii = new Mii(this.db.record(this.selected));
+      download(mii.export("rsd"), miiFilename(mii));
+    });
+    for (const dialog of [this.menu, this.actions]) {
+      dialog.addEventListener("cancel", event => { if (this.busy) event.preventDefault(); });
     }
-    this.menu.addEventListener("cancel", event => { if (this.busy) event.preventDefault(); });
     button("delete").onclick = () => void this.run(async () => {
       const slot = this.selected;
       if (!this.db || slot < 0) return;
@@ -78,10 +80,11 @@ export class MiiLibrary {
       if (!confirm(this.text(`¿Eliminar a ${nickname}?`, `Delete ${nickname}?`))) return;
       await this.flush(true);
       await this.commit(this.db.update(slot));
+      this.actions.close();
       this.selected = this.db.list().find(entry => entry.valid)?.slot ?? -1;
       if (this.slot === slot) await this.selectSlot(-1);
       else this.render();
-      this.cards.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+      (this.cards.querySelector<HTMLButtonElement>('[data-selected="true"]') ?? button("new")).focus();
     });
     button("export").onclick = () => void this.run(async () => {
       await this.flush();
@@ -90,12 +93,7 @@ export class MiiLibrary {
       if (!next) return;
       download(next.bytes, "RFL_DB.dat");
       this.unsavedCopy = false;
-    });
-    button("close").onclick = () => void this.run(async () => {
-      if (!await this.canLeave()) return;
-      this.source = this.db = undefined;
-      this.menu.close();
-      await this.selectSlot(-1);
+      this.setStatus(this.text("Copia descargada", "Copy downloaded"));
     });
   }
 
@@ -104,6 +102,7 @@ export class MiiLibrary {
   private setStatus(message: string) {
     this.status.textContent = message;
     document.querySelector("#db-dialog-status")!.textContent = message;
+    button("export").hidden = !this.unsavedCopy;
   }
 
   private show() {
@@ -111,7 +110,7 @@ export class MiiLibrary {
     if (this.slot >= 0) this.selected = this.slot;
     this.render();
     if (!this.menu.open) this.menu.showModal();
-    this.cards.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    this.cards.querySelector<HTMLButtonElement>('[data-selected="true"]')?.focus();
     playSound("select_tab");
   }
 
@@ -122,6 +121,7 @@ export class MiiLibrary {
       if (this.slot < 0 && this.editor.dirty &&
           !confirm(this.text("¿Descartar el Mii sin añadir?", "Discard the Mii without adding it?"))) return;
       await this.selectSlot(slot);
+      this.actions.close();
       this.menu.close();
     });
   }
@@ -175,10 +175,17 @@ export class MiiLibrary {
   private async run(action: () => Promise<void>) {
     if (this.busy) return;
     this.busy = true;
+    this.actionStatus.hidden = true;
     this.editor.ui.base.elm.inert = true;
     try { await action(); }
     catch (error) {
-      if (this.db) this.setStatus(this.errorText(error));
+      if (this.db) {
+        this.setStatus(this.errorText(error));
+        if (this.actions.open) {
+          this.actionStatus.textContent = this.errorText(error);
+          this.actionStatus.hidden = false;
+        }
+      }
       else alert(this.errorText(error));
     } finally {
       this.editor.ui.base.elm.inert = false;
@@ -209,12 +216,12 @@ export class MiiLibrary {
     document.querySelector("#db-count")!.textContent = `${entries.length} / 100 Miis`;
     const labels = {
       show: this.text(`Biblioteca · ${entries.length}/100`, `Library · ${entries.length}/100`),
-      dismiss: this.text("Volver al editor", "Back to editor"),
+      dismiss: this.text("Cancelar", "Cancel"),
       edit: this.text("Editar", "Edit"), delete: this.text("Eliminar", "Delete"),
-      rcd: this.text("Exportar .RCD", "Export .RCD"), rsd: this.text("Exportar .RSD", "Export .RSD"),
+      rsd: this.text("Exportar .RSD", "Export .RSD"),
       new: this.text("Nuevo Mii", "New Mii"), import: this.text("Importar", "Import"),
       settings: this.text("Ajustes", "Settings"),
-      export: this.text("Descargar base", "Download database"), close: this.text("Cerrar base", "Close database"),
+      export: this.text("Descargar base editada", "Download edited database"),
       add: this.text("Añadir Mii", "Add Mii")
     };
     for (const [id, label] of Object.entries(labels)) button(id).textContent = label;
@@ -248,6 +255,7 @@ export class MiiLibrary {
       card.type = "button";
       card.className = "library-card";
       card.dataset.slot = String(slot);
+      card.setAttribute("aria-haspopup", "dialog");
       card.disabled = !valid;
       const label = document.createElement("span");
       label.className = "library-card-name";
@@ -273,9 +281,10 @@ export class MiiLibrary {
       card.onclick = () => {
         this.selected = slot;
         this.updateSelection();
+        this.actionStatus.hidden = true;
+        this.actions.showModal();
         playSound("select_part");
       };
-      card.ondblclick = () => void this.edit(slot);
       this.cards.append(card);
     }
     const empty = document.querySelector<HTMLElement>("#db-empty")!;
@@ -286,8 +295,8 @@ export class MiiLibrary {
 
   private updateSelection() {
     const current = this.cards.querySelector<HTMLButtonElement>(`[data-slot="${this.selected}"]:enabled`);
-    for (const card of Array.from(this.cards.children)) card.setAttribute("aria-pressed", String(card === current));
-    for (const action of ["edit", "rcd", "rsd", "delete"]) button(action).disabled = !current;
+    for (const card of Array.from(this.cards.children)) card.setAttribute("data-selected", String(card === current));
+    for (const action of ["edit", "rsd", "delete"]) button(action).disabled = !current;
     document.querySelector("#db-selection")!.textContent = current?.querySelector(".library-card-name")?.textContent ||
       this.text("Elige un Mii", "Choose a Mii");
   }
@@ -311,6 +320,7 @@ export class MiiLibrary {
     const { slot, conflict } = this.db.findImportSlot(raw);
     if (conflict && !confirm(this.text("Ya existe ese ID. ¿Reemplazar el Mii?", "This ID already exists. Replace the Mii?"))) return;
     await this.commit(this.db.update(slot, raw));
+    this.actions.close();
     this.selected = slot;
     await this.selectSlot(slot);
   }
@@ -323,12 +333,13 @@ export class MiiLibrary {
       if (/\.dat$/i.test(name) || new TextDecoder().decode(bytes.subarray(0, 4)) === "RNOD") {
         const db = new RflDatabase(bytes);
         if (!await this.canLeave()) return;
+        this.actions.close();
         this.source = file;
         this.db = db;
         this.unsavedCopy = false;
         this.setStatus(file.write
           ? this.text("Guardado automático", "Autosave enabled")
-          : this.text("Copia local · descarga los cambios", "Local copy · download changes"));
+          : this.text("Copia local", "Local copy"));
         this.selected = db.list().find(entry => entry.valid)?.slot ?? -1;
         await this.selectSlot(-1);
         this.show();

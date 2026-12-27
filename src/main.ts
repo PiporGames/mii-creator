@@ -23,6 +23,7 @@ const audio = document.querySelector("audio")!;
 const sounds = getSoundManager();
 let editor: MiiEditor;
 let library: MiiLibrary;
+let effectsReady: Promise<void>;
 language.value = localStorage.getItem("editmii.lang") === "en" ? "en" : "es";
 const text = (es: string, en: string) => language.value === "en" ? en : es;
 
@@ -30,7 +31,8 @@ function translate() {
   document.documentElement.lang = language.value;
   const en: Record<string, string> = {
     "Nuevo": "New", "Abrir": "Open", "Exportar .RSD": "Export .RSD", "Ajustes": "Settings",
-    "Idioma": "Language", "Música": "Music", "Efectos de sonido": "Sound effects", "Listo": "Done"
+    "Idioma": "Language", "Música": "Music", "Efectos de sonido": "Sound effects", "Listo": "Done",
+    "Probar sonido": "Test sound"
   };
   document.querySelectorAll<HTMLElement>("[data-t]").forEach(el => {
     const key = el.dataset.t!;
@@ -67,6 +69,29 @@ effects.onchange = () => {
     playSound("select");
   } else sounds.mute();
 };
+$("test-audio").onclick = async () => {
+  const status = $("audio-status");
+  status.hidden = false;
+  startAudio();
+  if (!music.checked && !effects.checked) {
+    status.textContent = text("Activa la música o los efectos para probarlos.", "Enable music or effects to test them.");
+    return;
+  }
+  try {
+    if (effects.checked) {
+      await sounds.audioContext.resume();
+      await effectsReady;
+      if (!sounds.soundBufs.select) throw new Error("select");
+      playSound("select");
+    }
+    if (music.checked) await audio.play();
+    status.textContent = text("Prueba en reproducción. Si no se oye, revisa la salida y el mezclador de Windows.",
+      "Test playing. If you hear nothing, check your output and the Windows volume mixer.");
+  } catch {
+    status.textContent = text("No se pudo reproducir el audio. Comprueba los archivos y la salida de sonido.",
+      "Audio could not play. Check the audio files and output device.");
+  }
+};
 
 async function openFile(source: File): Promise<OpenedFile> {
   if (source.size > 2_000_000) throw new Error(text("Archivo demasiado grande.", "File is too large."));
@@ -102,23 +127,21 @@ document.addEventListener("drop", event => {
   const source = transfer.files[0];
   void openFrom(() => window.miiFiles ? window.miiFiles.drop(transfer) : openFile(source));
 });
-function exportMii(format: "rcd" | "rsd") {
+$("export").onclick = () => {
   const error = [...editor.errors.values()].find(entry => !entry.valid);
   if (error) return alert(error.reason);
   const mii = editor.mii;
   let bytes;
   try {
-    bytes = mii.export(format);
+    bytes = mii.export("rsd");
   } catch (error) {
     alert(text("Revisa este campo antes de exportar: ", "Check this field before exporting: ") + (error as Error).message);
     return;
   }
-  download(bytes, miiFilename(mii, format));
+  download(bytes, miiFilename(mii));
   if (!library.active) editor.dirty = false;
   editor.ui.scene.playEndingAnimation();
-}
-$("export").onclick = () => exportMii("rsd");
-$("export-rcd").onclick = () => exportMii("rcd");
+};
 $("db-add").onclick = () => {
   if ([...editor.errors.values()].some(error => !error.valid)) return;
   try { void library.install(editor.mii.export("rcd")); }
@@ -143,7 +166,7 @@ async function start() {
   for (const [label, value] of shaders) shader.add(new Option(label, value));
   translate();
   shader.value = await getSetting("shaderType");
-  loadBaseSounds().catch(console.warn);
+  effectsReady = loadBaseSounds().catch(console.warn);
   await prepareFFLAsync();
   editor = new MiiEditor();
   await editor.initialized;
