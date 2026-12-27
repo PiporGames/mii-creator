@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
@@ -12,10 +13,11 @@ internal sealed class EditorWindow : Form
     private const int FileLimit = 2_000_000;
     private const int Checksum = 0x1f1de;
     private const int RecordsEnd = 4 + 100 * 74;
+    private const int WebViewInvalidState = unchecked((int)0x8007139F);
     private static readonly string DefaultDatabase = Path.Combine(
         AppContext.BaseDirectory, @"UserData\NAND\shared2\menu\FaceLib\RFL_DB.dat");
 
-    private readonly WebView2 webView = new() { Dock = DockStyle.Fill };
+    private WebView2 webView = new() { Dock = DockStyle.Fill };
     private readonly Dictionary<Guid, (string Path, byte[] Bytes)> databases = [];
     private bool closing;
 
@@ -59,8 +61,16 @@ internal sealed class EditorWindow : Form
                 finally { if (Directory.Exists(staging)) Directory.Delete(staging, true); }
             }
 
-            var env = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(data, "Browser"));
-            await webView.EnsureCoreWebView2Async(env);
+            try { await InitializeWebView(Path.Combine(data, "Browser")); }
+            catch (COMException error) when (error.HResult == WebViewInvalidState)
+            {
+                // Another WebView process can have the shared profile open with incompatible options.
+                Controls.Remove(webView);
+                webView.Dispose();
+                webView = new WebView2 { Dock = DockStyle.Fill };
+                Controls.Add(webView);
+                await InitializeWebView(Path.Combine(data, "Browser-Recovery"));
+            }
             var browser = webView.CoreWebView2;
             browser.SetVirtualHostNameToFolderMapping(Host, assets, CoreWebView2HostResourceAccessKind.Deny);
             browser.NavigationStarting += (_, args) => args.Cancel = args.Uri != Home;
@@ -77,11 +87,23 @@ internal sealed class EditorWindow : Form
             MessageBox.Show(this, "Instala Microsoft Edge WebView2 Runtime y vuelve a abrir EditMii.", Text);
             Close();
         }
+        catch (COMException error) when (error.HResult == WebViewInvalidState)
+        {
+            MessageBox.Show(this, "WebView2 no pudo abrir el perfil (0x8007139F). Cierra las otras ventanas de EditMii y vuelve a abrirlo.",
+                Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            Close();
+        }
         catch (Exception error)
         {
             MessageBox.Show(this, error.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             Close();
         }
+    }
+
+    private async Task InitializeWebView(string profile)
+    {
+        var env = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
+        await webView.EnsureCoreWebView2Async(env);
     }
 
     private void ReceiveMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs args)

@@ -1,6 +1,9 @@
 import Mii from "../class/MiiData";
 import type { MiiEditor } from "../class/MiiEditor";
 import { RflDatabase } from "../class/RflDatabase";
+import EditorIcons from "../constants/EditorIcons";
+import { MiiFavoriteColorLookupTable } from "../constants/ColorTables";
+import { playSound } from "../class/audio/SoundManager";
 
 export interface OpenedFile {
   name: string;
@@ -22,16 +25,24 @@ export function download(bytes: Uint8Array<ArrayBuffer>, name: string) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
+export function miiFilename(mii: Mii, format: "rcd" | "rsd") {
+  return mii.nickname.trim().replace(/[\\/:*?"<>|]/g, "_") + "." + format.toUpperCase();
+}
+
+const button = (id: string) => document.querySelector<HTMLButtonElement>(`#db-${id}`)!;
+
 export class MiiLibrary {
   private source?: OpenedFile;
   private db?: RflDatabase;
   private slot = -1;
+  private selected = -1;
   private unsavedCopy = false;
   private timer?: ReturnType<typeof setTimeout>;
   private pending = Promise.resolve();
   private busy = false;
   private readonly panel = document.querySelector<HTMLElement>("#library")!;
-  private readonly select = document.querySelector<HTMLSelectElement>("#db-slot")!;
+  private readonly menu = document.querySelector<HTMLDialogElement>("#mii-library")!;
+  private readonly cards = document.querySelector<HTMLElement>("#db-cards")!;
   private readonly status = document.querySelector<HTMLElement>("#db-status")!;
 
   constructor(private editor: MiiEditor, private text: (es: string, en: string) => string) {
@@ -40,24 +51,32 @@ export class MiiLibrary {
       clearTimeout(this.timer);
       this.timer = setTimeout(() => void this.flush(), 350);
     };
-    this.select.onchange = () => void this.run(async () => {
-      const slot = Number(this.select.value);
+    button("show").onclick = () => this.show();
+    button("edit").onclick = () => void this.edit(this.selected);
+    button("new").onclick = () => void this.newMii();
+    button("import").onclick = () => document.querySelector<HTMLButtonElement>("#open")!.click();
+    for (const format of ["rcd", "rsd"] as const) {
+      button(format).onclick = () => void this.run(async () => {
+        await this.flush(true);
+        if (!this.db || this.selected < 0) return;
+        const mii = new Mii(this.db.record(this.selected));
+        download(mii.export(format), miiFilename(mii, format));
+      });
+    }
+    this.menu.addEventListener("cancel", event => { if (this.busy) event.preventDefault(); });
+    button("delete").onclick = () => void this.run(async () => {
+      const slot = this.selected;
+      if (!this.db || slot < 0) return;
+      const { nickname } = new Mii(this.db.record(slot));
+      if (!confirm(this.text(`¿Eliminar a ${nickname}?`, `Delete ${nickname}?`))) return;
       await this.flush(true);
-      if (this.slot < 0 && this.editor.dirty &&
-          !confirm(this.text("¿Descartar el Mii sin añadir?", "Discard the Mii without adding it?"))) {
-        this.select.value = "-1";
-        return;
-      }
-      await this.selectSlot(slot);
+      await this.commit(this.db.update(slot));
+      this.selected = this.db.list().find(entry => entry.valid)?.slot ?? -1;
+      if (this.slot === slot) await this.selectSlot(-1);
+      else this.render();
+      this.cards.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
     });
-    document.querySelector<HTMLButtonElement>("#db-delete")!.onclick = () => void this.run(async () => {
-      if (!this.db || this.slot < 0 ||
-          !confirm(this.text("¿Eliminar el Mii seleccionado?", "Delete the selected Mii?"))) return;
-      await this.flush(true);
-      await this.commit(this.db.update(this.slot));
-      await this.selectSlot(this.db.list().find(entry => entry.valid)?.slot ?? -1);
-    });
-    document.querySelector<HTMLButtonElement>("#db-export")!.onclick = () => void this.run(async () => {
+    button("export").onclick = () => void this.run(async () => {
       await this.flush();
       // Even if writing to the original fails, allow downloading the current draft.
       const next = this.draft();
@@ -65,14 +84,40 @@ export class MiiLibrary {
       download(next.bytes, "RFL_DB.dat");
       this.unsavedCopy = false;
     });
-    document.querySelector<HTMLButtonElement>("#db-close")!.onclick = () => void this.run(async () => {
+    button("close").onclick = () => void this.run(async () => {
       if (!await this.canLeave()) return;
       this.source = this.db = undefined;
+      this.menu.close();
       await this.selectSlot(-1);
     });
   }
 
   get hasUnsavedChanges() { return this.editor.dirty || this.unsavedCopy; }
+
+  private setStatus(message: string) {
+    this.status.textContent = message;
+    document.querySelector("#db-dialog-status")!.textContent = message;
+  }
+
+  private show() {
+    if (!this.db) return;
+    if (this.slot >= 0) this.selected = this.slot;
+    this.render();
+    if (!this.menu.open) this.menu.showModal();
+    this.cards.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    playSound("select_tab");
+  }
+
+  private edit(slot: number) {
+    return this.run(async () => {
+      if (slot < 0) return;
+      await this.flush(true);
+      if (this.slot < 0 && this.editor.dirty &&
+          !confirm(this.text("¿Descartar el Mii sin añadir?", "Discard the Mii without adding it?"))) return;
+      await this.selectSlot(slot);
+      this.menu.close();
+    });
+  }
 
   private draft() {
     if (!this.db || this.slot < 0 || !this.editor.dirty) return this.db;
@@ -83,12 +128,12 @@ export class MiiLibrary {
   private async commit(next: RflDatabase) {
     if (this.db === next) return;
     if (this.source?.write) {
-      this.status.textContent = this.text("Guardando…", "Saving…");
+      this.setStatus(this.text("Guardando…", "Saving…"));
       await this.source.write(next.bytes);
-      this.status.textContent = this.text("Guardado", "Saved");
+      this.setStatus(this.text("Guardado", "Saved"));
     } else {
       this.unsavedCopy = true;
-      this.status.textContent = this.text("Copia editada · descarga la base", "Copy edited · download the database");
+      this.setStatus(this.text("Copia editada · descarga la base", "Copy edited · download the database"));
     }
     this.db = next;
   }
@@ -104,11 +149,9 @@ export class MiiLibrary {
         const current = this.editor.mii.export("rcd");
         if (editorBytes.every((byte, i) => byte === current[i])) this.editor.dirty = false;
       }
-      const label = this.db!.list().find(entry => entry.slot === this.slot)?.name;
-      const option = Array.from(this.select.options).find(item => item.value === String(this.slot));
-      if (label && option) option.text = label;
+      if (this.menu.open) this.render();
     });
-    this.pending = save.catch(error => { this.status.textContent = this.errorText(error); });
+    this.pending = save.catch(error => { this.setStatus(this.errorText(error)); });
     return raise ? save : this.pending;
   }
 
@@ -128,8 +171,7 @@ export class MiiLibrary {
     this.editor.ui.base.elm.inert = true;
     try { await action(); }
     catch (error) {
-      this.select.value = String(this.slot);
-      if (this.db) this.status.textContent = this.errorText(error);
+      if (this.db) this.setStatus(this.errorText(error));
       else alert(this.errorText(error));
     } finally {
       this.editor.ui.base.elm.inert = false;
@@ -155,20 +197,57 @@ export class MiiLibrary {
     document.body.classList.toggle("library-open", !!this.db);
     const name = document.querySelector<HTMLElement>("#db-name")!;
     name.title = name.textContent = this.source?.name ?? "";
-    document.querySelector("#db-delete")!.textContent = this.text("Eliminar", "Delete");
-    document.querySelector("#db-export")!.textContent = this.text("Descargar base", "Download database");
-    document.querySelector("#db-close")!.textContent = this.text("Cerrar base", "Close database");
-    this.select.replaceChildren(new Option(this.text("Nuevo Mii", "New Mii"), "-1"));
-    for (const { slot, name, valid } of this.db?.list() ?? []) {
-      const option = new Option(name || `${this.text("Slot no válido", "Invalid slot")} ${slot + 1}`, String(slot));
-      option.disabled = !valid;
-      this.select.add(option);
+    const entries = this.db?.list() ?? [];
+    document.querySelector("#db-heading")!.textContent = this.text("Biblioteca de Miis", "Mii library");
+    const labels = {
+      show: this.text(`Biblioteca · ${entries.length}/100`, `Library · ${entries.length}/100`),
+      dismiss: this.text("Volver al editor", "Back to editor"),
+      edit: this.text("Editar", "Edit"), delete: this.text("Eliminar", "Delete"),
+      rcd: this.text("Exportar .RCD", "Export .RCD"), rsd: this.text("Exportar .RSD", "Export .RSD"),
+      new: this.text("Nuevo Mii", "New Mii"), import: this.text("Importar", "Import"),
+      export: this.text("Descargar base", "Download database"), close: this.text("Cerrar base", "Close database"),
+      add: this.text("Añadir Mii", "Add Mii")
+    };
+    for (const [id, label] of Object.entries(labels)) button(id).textContent = label;
+    button("add").hidden = this.slot >= 0;
+    this.cards.replaceChildren();
+    for (const { slot, name, valid } of entries) {
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = "library-card";
+      card.dataset.slot = String(slot);
+      card.disabled = !valid;
+      const label = document.createElement("span");
+      label.textContent = name || `${this.text("Slot no válido", "Invalid slot")} ${slot + 1}`;
+      const icon = document.createElement("span");
+      icon.className = "library-card-icon";
+      icon.setAttribute("aria-hidden", "true");
+      if (valid) {
+        const mii = new Mii(this.db!.record(slot));
+        icon.innerHTML = this.editor.icons.face[mii.facelineType] || EditorIcons.head;
+        card.style.setProperty("--mii-color", `#${MiiFavoriteColorLookupTable[mii.favoriteColor].toString(16).padStart(6, "0")}`);
+      } else icon.innerHTML = EditorIcons.head;
+      card.append(icon, label);
+      card.onclick = () => {
+        this.selected = slot;
+        this.updateSelection();
+        playSound("select_part");
+      };
+      card.ondblclick = () => void this.edit(slot);
+      this.cards.append(card);
     }
-    this.select.value = String(this.slot);
-    document.querySelector<HTMLButtonElement>("#db-delete")!.disabled = this.slot < 0;
-    const add = document.querySelector<HTMLButtonElement>("#db-add")!;
-    add.textContent = this.text("Añadir Mii", "Add Mii");
-    add.hidden = this.slot >= 0;
+    const empty = document.querySelector<HTMLElement>("#db-empty")!;
+    empty.hidden = entries.length !== 0;
+    empty.textContent = this.text("No hay Miis. Importa un archivo o crea uno nuevo.", "No Miis yet. Import a file or create one.");
+    this.updateSelection();
+  }
+
+  private updateSelection() {
+    const current = this.cards.querySelector<HTMLButtonElement>(`[data-slot="${this.selected}"]:enabled`);
+    for (const card of Array.from(this.cards.children)) card.setAttribute("aria-pressed", String(card === current));
+    for (const action of ["edit", "rcd", "rsd", "delete"]) button(action).disabled = !current;
+    document.querySelector("#db-selection")!.textContent = current?.textContent ||
+      this.text("Elige un Mii", "Choose a Mii");
   }
 
   newMii() {
@@ -176,6 +255,7 @@ export class MiiLibrary {
       if (this.slot >= 0) await this.flush(true);
       else if (this.editor.dirty && !await this.canLeave()) return;
       await this.selectSlot(-1);
+      this.menu.close();
     });
   }
 
@@ -189,6 +269,7 @@ export class MiiLibrary {
     const { slot, conflict } = this.db.findImportSlot(raw);
     if (conflict && !confirm(this.text("Ya existe ese ID. ¿Reemplazar el Mii?", "This ID already exists. Replace the Mii?"))) return;
     await this.commit(this.db.update(slot, raw));
+    this.selected = slot;
     await this.selectSlot(slot);
   }
 
@@ -203,10 +284,12 @@ export class MiiLibrary {
         this.source = file;
         this.db = db;
         this.unsavedCopy = false;
-        this.status.textContent = file.write
+        this.setStatus(file.write
           ? this.text("Guardado automático", "Autosave enabled")
-          : this.text("Copia local · descarga los cambios", "Local copy · download changes");
-        await this.selectSlot(db.list().find(entry => entry.valid)?.slot ?? -1);
+          : this.text("Copia local · descarga los cambios", "Local copy · download changes"));
+        this.selected = db.list().find(entry => entry.valid)?.slot ?? -1;
+        await this.selectSlot(-1);
+        this.show();
         return;
       }
       if (/\.rsd$/i.test(name) && bytes.length !== 76) throw new Error("invalid-mii");

@@ -25,15 +25,33 @@
     </header>
     <p id="loading" role="status">Cargando…</p>
     <aside id="library" hidden>
-      <label id="db-name" for="db-slot"></label>
-      <select id="db-slot"></select>
+      <button id="db-show" aria-haspopup="dialog"></button>
       <button id="db-add"></button>
-      <button id="db-delete"></button>
-      <button id="db-export"></button>
-      <button id="db-close"></button>
       <span id="db-status" role="status"></span>
     </aside>
-    <dialog aria-labelledby="heading">
+    <dialog id="mii-library" aria-labelledby="db-heading">
+      <div class="library-heading">
+        <div><h2 id="db-heading"></h2><p id="db-name"></p></div>
+        <form method="dialog"><button id="db-dismiss" autofocus></button></form>
+      </div>
+      <div class="library-grid" id="db-cards"></div>
+      <p id="db-empty" hidden></p>
+      <div class="library-actions">
+        <strong id="db-selection"></strong>
+        <button id="db-edit"></button>
+        <button id="db-rcd"></button>
+        <button id="db-rsd"></button>
+        <button id="db-delete"></button>
+      </div>
+      <div class="library-actions">
+        <button id="db-new"></button>
+        <button id="db-import"></button>
+        <button id="db-export"></button>
+        <button id="db-close"></button>
+      </div>
+      <p id="db-dialog-status" role="status"></p>
+    </dialog>
+    <dialog id="settings-dialog" aria-labelledby="heading">
       <form method="dialog">
         <h2 id="heading" data-t="Ajustes"></h2>
         <label><span data-t="Idioma"></span><select id="lang"><option value="es">Español</option><option value="en">English</option></select></label>

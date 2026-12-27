@@ -3,7 +3,7 @@ import { MiiEditor } from "./class/MiiEditor";
 import { getSoundManager, loadBaseSounds, playSound } from "./class/audio/SoundManager";
 import { prepareFFLAsync } from "./util/FFLLoader";
 import { getSetting, shaders } from "./util/SettingsHelper";
-import { download, MiiLibrary, type FilePort, type OpenedFile } from "./ui/MiiLibrary";
+import { download, miiFilename, MiiLibrary, type FilePort, type OpenedFile } from "./ui/MiiLibrary";
 
 declare global {
   interface Window {
@@ -18,7 +18,7 @@ const shader = $<HTMLSelectElement>("shader");
 const music = $<HTMLInputElement>("music");
 const effects = $<HTMLInputElement>("effects");
 const file = $<HTMLInputElement>("file");
-const dialog = document.querySelector("dialog")!;
+const dialog = $<HTMLDialogElement>("settings-dialog");
 const audio = document.querySelector("audio")!;
 const sounds = getSoundManager();
 let editor: MiiEditor;
@@ -48,11 +48,12 @@ audio.volume = 0.22;
 sounds.setVolume(0.28);
 if (!effects.checked) sounds.mute();
 function startAudio() {
-  if (effects.checked) sounds.audioContext.resume().catch(console.warn);
-  if (music.checked && audio.paused) audio.play().catch(console.warn);
+  if (effects.checked && sounds.audioContext.state !== "running")
+    void sounds.audioContext.resume().catch(console.warn);
+  if (music.checked && audio.paused && !audio.error) void audio.play().catch(console.warn);
 }
-document.addEventListener("click", startAudio, { once: true });
-document.addEventListener("keydown", startAudio, { once: true });
+for (const type of ["pointerdown", "click", "keydown"])
+  document.addEventListener(type, event => { if (event.isTrusted) startAudio(); }, { capture: true });
 music.onchange = () => {
   localStorage.setItem("editmii.music", music.checked ? "on" : "off");
   if (music.checked) startAudio();
@@ -112,7 +113,7 @@ function exportMii(format: "rcd" | "rsd") {
     alert(text("Revisa este campo antes de exportar: ", "Check this field before exporting: ") + (error as Error).message);
     return;
   }
-  download(bytes, mii.nickname.trim().replace(/[\\/:*?"<>|]/g, "_") + "." + format.toUpperCase());
+  download(bytes, miiFilename(mii, format));
   if (!library.active) editor.dirty = false;
   editor.ui.scene.playEndingAnimation();
 }

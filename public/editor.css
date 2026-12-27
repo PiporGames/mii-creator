@@ -17,9 +17,9 @@
 #library button, #library select { min-height: 34px; padding: 0 8px; }
 #db-name, #db-status { max-width: min(100%, 40ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #library select { max-width: 100%; }
-.library-open .ui-base { top: calc(var(--bar) + 60px); height: calc(100dvh - var(--bar) - 66px); }
+.library-open .ui-base { top: calc(var(--bar) + 56px); height: calc(100dvh - var(--bar) - 62px); }
 @media (max-width: 760px) {
-  .library-open .ui-base { top: calc(var(--bar) + 114px); height: calc(100dvh - var(--bar) - 114px); }
+  .library-open .ui-base { top: calc(var(--bar) + 72px); height: calc(100dvh - var(--bar) - 72px); }
 }
 :root {
   font: 16px NTLG, "Trebuchet MS", sans-serif;
@@ -97,6 +97,71 @@ dialog::backdrop { background: #16374766 }
 dialog label { margin-block: 14px; justify-content: space-between; gap: 24px }
 dialog input[type=checkbox], .birthday input { width: 26px; height: 26px; accent-color: var(--blue) }
 dialog button { width: 100%; margin-top: 24px }
+#mii-library {
+  width: min(840px, 94vw);
+  max-height: 92dvh;
+  padding: clamp(12px, 3vw, 24px);
+  background: #f5fafc;
+}
+.library-heading, .library-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.library-heading { justify-content: space-between; margin-bottom: 12px }
+.library-heading > div { min-width: 0 }
+.library-heading h2, #db-name, #db-dialog-status { margin: 0 }
+#db-name, #db-dialog-status { color: #435b68; font-size: .85rem }
+.library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 10px;
+  max-height: min(44dvh, 360px);
+  overflow: auto;
+  padding: 6px;
+}
+.library-grid:empty { display: none }
+#mii-library button { width: auto; margin: 0; min-height: 40px; padding: 0 12px }
+#mii-library .library-card {
+  display: grid;
+  justify-items: center;
+  justify-content: stretch;
+  gap: 4px;
+  padding: 8px 4px;
+  background: white;
+  color: #214456;
+  box-shadow: none;
+  text-shadow: none;
+  border-color: #b6c8cf;
+}
+.library-card[aria-pressed="true"] { outline: 2px solid #00749c; outline-offset: -2px }
+.library-card:focus-visible { outline: 3px solid #005880; outline-offset: 2px }
+.library-card > span:last-child { overflow: hidden; max-width: 100%; text-overflow: ellipsis }
+.library-card-icon {
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 66px;
+  border-radius: 50%;
+  background: #e0f3f9;
+  box-shadow: inset 0 -4px 0 var(--mii-color, #b6c8cf);
+}
+.library-card-icon svg { width: 46px; height: 46px }
+.library-actions {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #c8dce4;
+}
+#db-selection { margin-right: auto }
+#mii-library button:not(#db-edit):not(.library-card) {
+  background: #ffffff;
+  color: #214456;
+  text-shadow: none;
+  border-color: #b6c8cf;
+}
+#mii-library button:disabled { opacity: .55; cursor: default }
+#db-dialog-status { margin-top: 12px }
 #loading { text-align: center; position: relative; z-index: 3 }
 .ui-base {
   top: calc(var(--bar) + 4vh);

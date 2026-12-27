@@ -15,7 +15,7 @@ Open [localhost:8000](http://127.0.0.1:8000/) in a browser with WebGL 2 support.
 
 For optional menu music, place your own `mii_plaza_theme.mp3` in `public/assets/audio/`. Local music, NAND data and generated bundles are ignored by Git.
 
-Drop a Wii Mii (`.RCD`, `.MII` or `.RSD`) or an `RFL_DB.dat` onto the editor. The web version edits a copy in memory: download the updated database before closing it. The library manages the 100 official Channel slots and preserves Wii Parade data.
+Drop a Wii Mii (`.RCD`, `.MII` or `.RSD`) or an `RFL_DB.dat` onto the editor. Opening a database shows the Mii library: select a card to edit, delete, or export that Mii. The web version edits a copy in memory: download the updated database before closing it. The library manages the 100 official Channel slots and preserves Wii Parade data.
 
 ## Windows desktop
 
