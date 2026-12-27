@@ -4,6 +4,8 @@ import { RflDatabase } from "../class/RflDatabase";
 import EditorIcons from "../constants/EditorIcons";
 import { MiiFavoriteColorLookupTable } from "../constants/ColorTables";
 import { playSound } from "../class/audio/SoundManager";
+import { getSetting } from "../util/SettingsHelper";
+import { MiiPortraits } from "./MiiPortraits";
 
 export interface OpenedFile {
   name: string;
@@ -44,6 +46,10 @@ export class MiiLibrary {
   private readonly menu = document.querySelector<HTMLDialogElement>("#mii-library")!;
   private readonly cards = document.querySelector<HTMLElement>("#db-cards")!;
   private readonly status = document.querySelector<HTMLElement>("#db-status")!;
+  private readonly portraits = new MiiPortraits();
+  private readonly images = new Map<number, { key: string; url: string }>();
+  private pendingPortrait = Promise.resolve();
+  private portraitObserver?: IntersectionObserver;
 
   constructor(private editor: MiiEditor, private text: (es: string, en: string) => string) {
     editor.onEdit = () => {
@@ -55,6 +61,7 @@ export class MiiLibrary {
     button("edit").onclick = () => void this.edit(this.selected);
     button("new").onclick = () => void this.newMii();
     button("import").onclick = () => document.querySelector<HTMLButtonElement>("#open")!.click();
+    button("settings").onclick = () => document.querySelector<HTMLButtonElement>("#settings")!.click();
     for (const format of ["rcd", "rsd"] as const) {
       button(format).onclick = () => void this.run(async () => {
         await this.flush(true);
@@ -199,18 +206,43 @@ export class MiiLibrary {
     name.title = name.textContent = this.source?.name ?? "";
     const entries = this.db?.list() ?? [];
     document.querySelector("#db-heading")!.textContent = this.text("Biblioteca de Miis", "Mii library");
+    document.querySelector("#db-count")!.textContent = `${entries.length} / 100 Miis`;
     const labels = {
       show: this.text(`Biblioteca · ${entries.length}/100`, `Library · ${entries.length}/100`),
       dismiss: this.text("Volver al editor", "Back to editor"),
       edit: this.text("Editar", "Edit"), delete: this.text("Eliminar", "Delete"),
       rcd: this.text("Exportar .RCD", "Export .RCD"), rsd: this.text("Exportar .RSD", "Export .RSD"),
       new: this.text("Nuevo Mii", "New Mii"), import: this.text("Importar", "Import"),
+      settings: this.text("Ajustes", "Settings"),
       export: this.text("Descargar base", "Download database"), close: this.text("Cerrar base", "Close database"),
       add: this.text("Añadir Mii", "Add Mii")
     };
     for (const [id, label] of Object.entries(labels)) button(id).textContent = label;
     button("add").hidden = this.slot >= 0;
     this.cards.replaceChildren();
+    this.portraitObserver?.disconnect();
+    const previews = new Map<Element, Mii>();
+    this.portraitObserver = new IntersectionObserver(items => {
+      for (const { target, isIntersecting } of items) {
+        if (!isIntersecting) continue;
+        this.portraitObserver?.unobserve(target);
+        const mii = previews.get(target);
+        if (!mii) continue;
+        previews.delete(target);
+        const slot = Number(target.parentElement?.dataset.slot);
+        this.pendingPortrait = this.pendingPortrait.then(async () => {
+          if (!target.isConnected || !this.menu.open) return;
+          const key = `${await getSetting("shaderType")}:${mii.export("studioData")}`;
+          const cached = this.images.get(slot);
+          const url = cached?.key === key ? cached.url : await this.portraits.draw(mii);
+          this.images.set(slot, { key, url });
+          const image = new Image();
+          image.alt = "";
+          image.src = url;
+          target.replaceChildren(image);
+        }).catch(console.warn);
+      }
+    });
     for (const { slot, name, valid } of entries) {
       const card = document.createElement("button");
       card.type = "button";
@@ -218,16 +250,26 @@ export class MiiLibrary {
       card.dataset.slot = String(slot);
       card.disabled = !valid;
       const label = document.createElement("span");
+      label.className = "library-card-name";
       label.textContent = name || `${this.text("Slot no válido", "Invalid slot")} ${slot + 1}`;
       const icon = document.createElement("span");
       icon.className = "library-card-icon";
       icon.setAttribute("aria-hidden", "true");
-      if (valid) {
-        const mii = new Mii(this.db!.record(slot));
+      const mii = valid ? new Mii(this.db!.record(slot)) : undefined;
+      if (mii) {
         icon.innerHTML = this.editor.icons.face[mii.facelineType] || EditorIcons.head;
         card.style.setProperty("--mii-color", `#${MiiFavoriteColorLookupTable[mii.favoriteColor].toString(16).padStart(6, "0")}`);
+        previews.set(icon, mii);
+        this.portraitObserver.observe(icon);
       } else icon.innerHTML = EditorIcons.head;
       card.append(icon, label);
+      if (mii?.favorite) {
+        const favorite = document.createElement("span");
+        favorite.className = "library-favorite";
+        favorite.innerHTML = EditorIcons.favorite;
+        favorite.setAttribute("aria-label", this.text("Favorito", "Favorite"));
+        card.append(favorite);
+      }
       card.onclick = () => {
         this.selected = slot;
         this.updateSelection();
@@ -246,7 +288,7 @@ export class MiiLibrary {
     const current = this.cards.querySelector<HTMLButtonElement>(`[data-slot="${this.selected}"]:enabled`);
     for (const card of Array.from(this.cards.children)) card.setAttribute("aria-pressed", String(card === current));
     for (const action of ["edit", "rcd", "rsd", "delete"]) button(action).disabled = !current;
-    document.querySelector("#db-selection")!.textContent = current?.textContent ||
+    document.querySelector("#db-selection")!.textContent = current?.querySelector(".library-card-name")?.textContent ||
       this.text("Elige un Mii", "Choose a Mii");
   }
 

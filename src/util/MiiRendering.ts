@@ -82,10 +82,10 @@ export async function getHeadModel(
   rendererRef: THREE.WebGLRenderer,
   modelFlag?: ModelFlag,
   texResolution?: number
-): Promise<GLTF> {
+): Promise<GLTF & { CharModel: CharModel }> {
   const dataU8 = mii.export("studioData");
 
-  const modelDesc = FFLCharModelDescDefault;
+  const modelDesc = { ...FFLCharModelDescDefault };
   modelDesc.resolution = 512;
   modelDesc.allExpressionFlag = new Uint32Array([1, 0, 0]);
   if (modelFlag) modelDesc.modelFlag = FFLModelFlag[modelFlag];
@@ -122,7 +122,6 @@ export async function getHeadModel(
     );
   } catch (err) {
     currentCharModel = null;
-    alert(`Error creating/updating CharModel: ${err}`);
     console.error("Error creating/updating CharModel:", err);
     throw err;
   }
@@ -147,7 +146,7 @@ export async function getHeadModel(
     scenes: [scene],
     userData: {},
     CharModel: currentCharModel
-  } as GLTFLike as GLTF;
+  } as GLTFLike as GLTF & { CharModel: CharModel };
 }
 
 export type MaskResult = {
@@ -162,7 +161,7 @@ export async function getMaskTex(
 ): Promise<MaskResult> {
   const dataU8 = mii.export("studioData");
 
-  const modelDesc = FFLCharModelDescDefault;
+  const modelDesc = { ...FFLCharModelDescDefault };
   modelDesc.resolution = 1024;
   modelDesc.allExpressionFlag = expressionFlag;
 

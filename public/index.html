@@ -30,26 +30,37 @@
       <span id="db-status" role="status"></span>
     </aside>
     <dialog id="mii-library" aria-labelledby="db-heading">
-      <div class="library-heading">
-        <div><h2 id="db-heading"></h2><p id="db-name"></p></div>
-        <form method="dialog"><button id="db-dismiss" autofocus></button></form>
+      <div class="library-workspace">
+        <aside class="library-sidebar">
+          <div class="library-heading">
+            <h2 id="db-heading"></h2>
+            <p id="db-count"></p>
+            <p id="db-name"></p>
+          </div>
+          <div class="library-actions">
+            <button id="db-new"></button>
+            <button id="db-import"></button>
+            <button id="db-settings"></button>
+          </div>
+          <div class="library-actions library-selection">
+            <strong id="db-selection"></strong>
+            <button id="db-edit"></button>
+            <button id="db-rcd"></button>
+            <button id="db-rsd"></button>
+            <button id="db-delete"></button>
+          </div>
+          <div class="library-actions library-file-actions">
+            <button id="db-export"></button>
+            <button id="db-close"></button>
+            <form method="dialog"><button id="db-dismiss" autofocus></button></form>
+          </div>
+          <p id="db-dialog-status" role="status"></p>
+        </aside>
+        <section class="library-list" aria-labelledby="db-heading">
+          <div class="library-grid" id="db-cards"></div>
+          <p id="db-empty" hidden></p>
+        </section>
       </div>
-      <div class="library-grid" id="db-cards"></div>
-      <p id="db-empty" hidden></p>
-      <div class="library-actions">
-        <strong id="db-selection"></strong>
-        <button id="db-edit"></button>
-        <button id="db-rcd"></button>
-        <button id="db-rsd"></button>
-        <button id="db-delete"></button>
-      </div>
-      <div class="library-actions">
-        <button id="db-new"></button>
-        <button id="db-import"></button>
-        <button id="db-export"></button>
-        <button id="db-close"></button>
-      </div>
-      <p id="db-dialog-status" role="status"></p>
     </dialog>
     <dialog id="settings-dialog" aria-labelledby="heading">
       <form method="dialog">

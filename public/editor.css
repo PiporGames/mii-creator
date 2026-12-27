@@ -98,62 +98,78 @@ dialog label { margin-block: 14px; justify-content: space-between; gap: 24px }
 dialog input[type=checkbox], .birthday input { width: 26px; height: 26px; accent-color: var(--blue) }
 dialog button { width: 100%; margin-top: 24px }
 #mii-library {
-  width: min(840px, 94vw);
-  max-height: 92dvh;
-  padding: clamp(12px, 3vw, 24px);
-  background: #f5fafc;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse at 70% 30%, transparent 32%, #def1f7 32.2% 38%, transparent 38.2%),
+    #fcfeff;
 }
-.library-heading, .library-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+.library-workspace {
+  display: grid;
+  grid-template-columns: clamp(230px, 28vw, 380px) minmax(0, 1fr);
+  height: 100%;
 }
-.library-heading { justify-content: space-between; margin-bottom: 12px }
-.library-heading > div { min-width: 0 }
-.library-heading h2, #db-name, #db-dialog-status { margin: 0 }
+.library-sidebar, .library-list { padding: clamp(16px, 2.4vw, 36px); overflow: auto }
+.library-sidebar { background: #edf4f6e8; border-right: 1px solid #d5e5ea }
+.library-heading h2 { margin: 0 0 10px; font-size: clamp(1.6rem, 3vw, 2.3rem); color: #183541 }
+.library-heading p { margin: 4px 0 }
 #db-name, #db-dialog-status { color: #435b68; font-size: .85rem }
 .library-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 10px;
-  max-height: min(44dvh, 360px);
-  overflow: auto;
-  padding: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  align-items: start;
+  gap: clamp(10px, 1.4vw, 20px);
 }
 .library-grid:empty { display: none }
-#mii-library button { width: auto; margin: 0; min-height: 40px; padding: 0 12px }
+#mii-library button { width: 100%; margin: 0; min-height: 40px; padding: 0 12px }
 #mii-library .library-card {
+  position: relative;
   display: grid;
-  justify-items: center;
   justify-content: stretch;
-  gap: 4px;
-  padding: 8px 4px;
-  background: white;
-  color: #214456;
+  gap: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--mii-color, #b6c8cf) 62%, #fff);
+  color: #fff;
   box-shadow: none;
   text-shadow: none;
-  border-color: #b6c8cf;
 }
-.library-card[aria-pressed="true"] { outline: 2px solid #00749c; outline-offset: -2px }
-.library-card:focus-visible { outline: 3px solid #005880; outline-offset: 2px }
-.library-card > span:last-child { overflow: hidden; max-width: 100%; text-overflow: ellipsis }
+#mii-library .library-card:hover { filter: brightness(1.07) }
+#mii-library .library-card[aria-pressed="true"] { box-shadow: 0 0 0 3px #008cb5 }
+#mii-library .library-card:focus-visible { outline: 3px solid #005880; outline-offset: 4px }
+.library-card-name {
+  display: block;
+  padding: 9px 5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: color-mix(in srgb, var(--mii-color, #667780) 33%, #253038);
+}
 .library-card-icon {
   display: grid;
   place-items: center;
-  width: 66px;
-  height: 66px;
-  border-radius: 50%;
-  background: #e0f3f9;
-  box-shadow: inset 0 -4px 0 var(--mii-color, #b6c8cf);
+  width: 100%;
+  aspect-ratio: 1;
 }
-.library-card-icon svg { width: 46px; height: 46px }
+.library-card-icon > svg { width: 58px; height: 58px }
+.library-card-icon > img { display: block; width: 100%; height: 100%; object-fit: contain }
+.library-favorite { position: absolute; top: 0; right: 0; pointer-events: none }
+.library-favorite svg { display: block; width: 34px; height: 34px }
 .library-actions {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid #c8dce4;
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
 }
-#db-selection { margin-right: auto }
+.library-selection, .library-file-actions { border-top: 1px solid #c8dce4; padding-top: 12px }
 #mii-library button:not(#db-edit):not(.library-card) {
   background: #ffffff;
   color: #214456;
@@ -162,6 +178,14 @@ dialog button { width: 100%; margin-top: 24px }
 }
 #mii-library button:disabled { opacity: .55; cursor: default }
 #db-dialog-status { margin-top: 12px }
+@media (max-width: 680px) {
+  .library-workspace { display: flex; flex-direction: column; height: auto; min-height: 100% }
+  .library-list { order: 0; overflow: visible }
+  .library-sidebar { order: 1; border: 0; border-top: 1px solid #d5e5ea }
+  .library-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)) }
+  .library-actions { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+  #db-selection { grid-column: 1 / -1 }
+}
 #loading { text-align: center; position: relative; z-index: 3 }
 .ui-base {
   top: calc(var(--bar) + 4vh);
