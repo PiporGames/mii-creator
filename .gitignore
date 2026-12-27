@@ -17,6 +17,8 @@ Thumbs.db
 /public/dist/main.css
 /public/dist/*.map
 /out/
+/desktop/bin/
+/desktop/obj/
 
 # Local Wii data, backups and optional menu audio.
 /UserData/

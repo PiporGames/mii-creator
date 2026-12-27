@@ -153,7 +153,8 @@ export class MiiLibrary {
   render() {
     this.panel.hidden = !this.db;
     document.body.classList.toggle("library-open", !!this.db);
-    document.querySelector("#db-name")!.textContent = this.source?.name ?? "";
+    const name = document.querySelector<HTMLElement>("#db-name")!;
+    name.title = name.textContent = this.source?.name ?? "";
     document.querySelector("#db-delete")!.textContent = this.text("Eliminar", "Delete");
     document.querySelector("#db-export")!.textContent = this.text("Descargar base", "Download database");
     document.querySelector("#db-close")!.textContent = this.text("Cerrar base", "Close database");

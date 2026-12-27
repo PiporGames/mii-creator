@@ -17,6 +17,12 @@ For optional menu music, place your own `mii_plaza_theme.mp3` in `public/assets/
 
 Drop a Wii Mii (`.RCD`, `.MII` or `.RSD`) or an `RFL_DB.dat` onto the editor. The web version edits a copy in memory: download the updated database before closing it. The library manages the 100 official Channel slots and preserves Wii Parade data.
 
+## Windows desktop
+
+On Windows x64, with Node.js and the .NET 9 SDK, run `npm ci` and `powershell -ExecutionPolicy Bypass -File desktop/build.ps1`. Distribute `out/desktop/EditMii.exe` by itself. Microsoft Edge WebView2 Runtime must be installed on the target PC; the app works offline.
+
+Put the EXE beside `UserData` to open `UserData\NAND\shared2\menu\FaceLib\RFL_DB.dat` automatically, or drop a database onto the window. Close Retro Rewind or Dolphin before editing. The desktop app saves to the opened database and keeps the previous version as `RFL_DB.dat.editmii.bak`. **Download database** saves a separate copy.
+
 ## Credits
 
 - Mii Creator by Kat21, forked by AnonymousUser98.
