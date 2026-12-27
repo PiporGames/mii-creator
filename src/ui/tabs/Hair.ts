@@ -11,11 +11,7 @@ import type { TabRenderInit } from "../../constants/TabRenderType";
 import { ArrayNum } from "../../util/Numbers";
 import { RenderPart } from "../../class/MiiEditor";
 import {
-  makeSeparatorFSI,
-  makeSeparatorGapThinDesktop,
-  makeSeparatorGapThinLaptop,
   MiiHairTable,
-  MiiSwitchColorTable,
   rearrangeArray
 } from "../../constants/MiiFeatureTable";
 
@@ -26,45 +22,28 @@ export function HairTab(data: TabRenderInit) {
   data.container.append(
     MiiPagedFeatureSet({
       mii: data.mii,
-      // hacky workaround for color palette
-      onChange: (newMii, forceRender, renderPart, updateType) => {
-        data.callback(newMii, forceRender, renderPart, updateType);
-      },
+      onChange: data.callback,
       entries: {
         hairType: {
           label: __("Type"),
           items: rearrangeArray(
-            ArrayNum(132).map((k) => ({
+            ArrayNum(72).map((k) => ({
               type: FeatureSetType.Icon,
               value: k,
               icon: data.icons.hair[k],
               part: RenderPart.Head
             })),
-            MiiHairTable,
-            makeSeparatorGapThinDesktop
+            MiiHairTable
           )
         },
         hairColor: {
           label: data.useAccessibility ? __("Color") : EditorIcons.color,
-          items: [
-            ...ArrayNum(8).map((k) => ({
+          items: ArrayNum(8).map((k) => ({
               type: FeatureSetType.Icon,
               value: Ver3HairColorTable[k],
               color: SwitchMiiColorTable[Ver3HairColorTable[k]],
               part: RenderPart.Head
-            })),
-            makeSeparatorFSI(),
-            ...rearrangeArray(
-              ArrayNum(100).map((k) => ({
-                type: FeatureSetType.Icon,
-                value: k,
-                color: SwitchMiiColorTable[k],
-                part: RenderPart.Head
-              })),
-              MiiSwitchColorTable,
-              makeSeparatorGapThinLaptop
-            )
-          ]
+          }))
         },
         hairPosition: {
           label: __("Hair Flip"),
@@ -78,6 +57,7 @@ export function HairTab(data: TabRenderInit) {
                 ? __("Flipped")
                 : EditorIcons.positionHairFlipped,
               property: "hairFlip",
+              isNumber: true,
               part: RenderPart.Head
             }
           ]

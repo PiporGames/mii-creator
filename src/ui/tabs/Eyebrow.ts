@@ -4,7 +4,6 @@ import {
   type FeatureSetIconItem
 } from "../components/MiiPagedFeatureSet";
 import {
-  MiiHairColorTable,
   SwitchMiiColorTable,
   Ver3HairColorTable
 } from "../../constants/ColorTables";
@@ -13,12 +12,8 @@ import type { TabRenderInit } from "../../constants/TabRenderType";
 import EditorIcons from "../../constants/EditorIcons";
 import { RenderPart } from "../../class/MiiEditor";
 import {
-  makeSeparatorFSI,
-  makeSeparatorGapThinDesktop,
-  makeSeparatorGapThinLaptop,
   MiiEyebrowRotationGroups,
   MiiEyebrowTable,
-  MiiSwitchColorTable,
   rearrangeArray
 } from "../../constants/MiiFeatureTable";
 
@@ -43,37 +38,23 @@ export function EyebrowTab(data: TabRenderInit) {
                   part: RenderPart.Face,
                   preSelectCallback(tmpMii) {
                     // new - old
-                    tmpMii.eyebrowRotate +=
+                    tmpMii.eyebrowRotate = Math.max(0, Math.min(11, tmpMii.eyebrowRotate +
                       MiiEyebrowRotationGroups[k] -
-                      MiiEyebrowRotationGroups[tmpMii.eyebrowType];
+                      MiiEyebrowRotationGroups[tmpMii.eyebrowType]));
                   }
                 }) as FeatureSetIconItem
             ),
-            MiiEyebrowTable,
-            makeSeparatorGapThinDesktop
+            MiiEyebrowTable
           )
         },
         eyebrowColor: {
           label: data.useAccessibility ? __("Color") : EditorIcons.color,
-          items: [
-            ...ArrayNum(8).map((k) => ({
+          items: ArrayNum(8).map((k) => ({
               type: FeatureSetType.Icon,
               value: Ver3HairColorTable[k],
               color: SwitchMiiColorTable[Ver3HairColorTable[k]],
               part: RenderPart.Face
-            })),
-            makeSeparatorFSI(),
-            ...rearrangeArray(
-              ArrayNum(100).map((k) => ({
-                type: FeatureSetType.Icon,
-                value: k,
-                color: SwitchMiiColorTable[k],
-                part: RenderPart.Face
-              })),
-              MiiSwitchColorTable,
-              makeSeparatorGapThinLaptop
-            )
-          ]
+          }))
         },
         eyebrowPosition: {
           label: __("Position"),
@@ -126,18 +107,6 @@ export function EyebrowTab(data: TabRenderInit) {
               max: 8,
               part: RenderPart.Face,
               label: data.useAccessibility ? __("Scale") : undefined
-            },
-            {
-              type: FeatureSetType.Range,
-              property: "eyebrowAspect",
-              iconStart: EditorIcons.positionStretchIn,
-              iconEnd: EditorIcons.positionStretchOut,
-              soundStart: "vert_stretch_down",
-              soundEnd: "vert_stretch_up",
-              min: 0,
-              max: 6,
-              part: RenderPart.Face,
-              label: data.useAccessibility ? __("Stretch") : undefined
             }
           ]
         }

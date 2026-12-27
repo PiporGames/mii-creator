@@ -1,49 +1,37 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="es">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Mii Creator</title>
-    <meta property="og:title" content="Mii Creator - Web-based Mii editor" />
-    <meta
-      property="og:description"
-      content="Create and share Mii characters online with just a few clicks!"
-    />
-    <meta
-      name="description"
-      content="Create and share Mii characters online with just a few clicks!"
-    />
-    <meta
-      name="keywords"
-      content="Mii, Mii Creator, Nintendo, Pretendo, FFL, Wii U, 3DS, Mii Maker, Web Mii Maker"
-    />
-    <meta property="theme-color" content="#484848" />
-    <meta property="og:site_name" content="mii.nxw.pw" />
-    <meta property="og:image" content="/assets/images/preview.png" />
-    <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:image" content="/assets/images/preview.png" />
-    <link rel="shortcut icon" href="/assets/images/favicon.ico" type="image/x-icon">
-    <link rel="icon" href="/assets/images/favicon.ico" type="image/x-icon">
-    <style>
-      html,
-      body {
-        background-color: white !important;
-      }
-      @media (prefers-color-scheme: dark) {
-        html,
-        body {
-          background-color: black !important;
-        }
-      }
-    </style>
-    <link rel="stylesheet" href="dist/main.css?t=135" />
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>EditMii · Wii</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="./dist/main.css">
+    <link rel="stylesheet" href="./editor.css">
+    <script>const global = {}, process = { env: { NODE_DEBUG: false } };</script>
+    <script type="module" src="./dist/main.js"></script>
   </head>
   <body>
-    <script>
-      const global = {};
-      const process = { env: { NODE_DEBUG: false } };
-    </script>
-    <!-- <script src="https://cdn.jsdelivr.net/npm/spectorjs@0.9.30/dist/spector.bundle.js"></script> -->
-    <script type="module" src="dist/main.js?t=135"></script>
+    <audio loop preload="none" src="./assets/audio/mii_plaza_theme.mp3"></audio>
+    <header inert>
+      <div class="bar">
+        <h1>Edit<span>Mii</span> <small>Wii</small></h1>
+        <button id="new"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span data-t="Nuevo"></span></button>
+        <button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg><span data-t="Abrir"></span></button>
+        <input hidden type="file" id="file" accept=".rsd,.rcd,.miigx,.mae,.mii">
+        <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-t="Exportar .RSD"></span></button>
+        <button id="settings" data-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
+      </div>
+    </header>
+    <p id="loading" role="status">Cargando…</p>
+    <dialog aria-labelledby="heading">
+      <form method="dialog">
+        <h2 id="heading" data-t="Ajustes"></h2>
+        <label><span data-t="Idioma"></span><select id="lang"><option value="es">Español</option><option value="en">English</option></select></label>
+        <label>Shader<select id="shader"></select></label>
+        <label><span data-t="Música"></span><input type="checkbox" id="music"></label>
+        <label><span data-t="Efectos de sonido"></span><input type="checkbox" id="effects"></label>
+        <button data-t="Listo"></button>
+      </form>
+    </dialog>
   </body>
 </html>

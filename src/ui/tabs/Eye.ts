@@ -12,12 +12,8 @@ import type { TabRenderInit } from "../../constants/TabRenderType";
 import EditorIcons from "../../constants/EditorIcons";
 import { RenderPart } from "../../class/MiiEditor";
 import {
-  makeSeparatorFSI,
-  makeSeparatorGapThinDesktop,
-  makeSeparatorGapThinLaptop,
   MiiEyeRotationGroups,
   MiiEyeTable,
-  MiiSwitchColorTable,
   rearrangeArray
 } from "../../constants/MiiFeatureTable";
 
@@ -33,7 +29,7 @@ export function EyeTab(data: TabRenderInit) {
         eyeType: {
           label: __("Type"),
           items: rearrangeArray(
-            ArrayNum(60).map(
+            ArrayNum(48).map(
               (k) =>
                 ({
                   type: FeatureSetType.Icon,
@@ -42,14 +38,13 @@ export function EyeTab(data: TabRenderInit) {
                   part: RenderPart.Face,
                   preSelectCallback(tmpMii) {
                     // new - old
-                    tmpMii.eyeRotate +=
+                    tmpMii.eyeRotate = Math.max(0, Math.min(7, tmpMii.eyeRotate +
                       MiiEyeRotationGroups[k] -
-                      MiiEyeRotationGroups[tmpMii.eyeType];
+                      MiiEyeRotationGroups[tmpMii.eyeType]));
                   }
                 }) as FeatureSetIconItem
             ),
-            MiiEyeTable,
-            makeSeparatorGapThinDesktop
+            MiiEyeTable
           )
         },
         eyeColor: {
@@ -63,37 +58,8 @@ export function EyeTab(data: TabRenderInit) {
                   color: SwitchMiiColorTable[Ver3EyeColorTable[k]],
                   part: RenderPart.Face
                 }) as FeatureSetIconItem
-            ),
-            makeSeparatorFSI(),
-            ...rearrangeArray(
-              ArrayNum(100).map((k) => ({
-                type: FeatureSetType.Icon,
-                value: k,
-                color: SwitchMiiColorTable[k],
-                part: RenderPart.Face
-              })),
-              MiiSwitchColorTable,
-              makeSeparatorGapThinLaptop
             )
           ]
-        },
-        eyeSclera: {
-          label: __("Sclera"),
-          items: [
-            {
-              type: FeatureSetType.Switch,
-              part: RenderPart.Face,
-              iconOff: __("Disabled"),
-              iconOn: __("Enabled"),
-              property: "eyeSclera",
-              isNumber: true
-            }
-          ],
-          header: __(
-            "%1 is a CUSTOM property, and will not transfer to any other data formats.",
-            // Hat type warning label
-            __("Sclera fill")
-          )
         },
         eyePosition: {
           label: __("Position"),
@@ -146,18 +112,6 @@ export function EyeTab(data: TabRenderInit) {
               max: 7,
               part: RenderPart.Face,
               label: data.useAccessibility ? __("Scale") : undefined
-            },
-            {
-              type: FeatureSetType.Range,
-              property: "eyeAspect",
-              iconStart: EditorIcons.positionStretchIn,
-              iconEnd: EditorIcons.positionStretchOut,
-              soundStart: "vert_stretch_down",
-              soundEnd: "vert_stretch_up",
-              min: 0,
-              max: 6,
-              part: RenderPart.Face,
-              label: data.useAccessibility ? __("Stretch") : undefined
             }
           ]
         }

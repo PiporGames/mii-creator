@@ -6,7 +6,7 @@ import type * as THREE from "three";
 import { ShaderType } from "../../../constants/BodyShaderTypes";
 import FFLShaderMaterial from "../../../external/ffl.js/FFLShaderMaterial";
 import LUTShaderMaterial from "../../../external/ffl.js/LUTShaderMaterial";
-import localforage from "localforage";
+import { getSetting } from "../../../util/SettingsHelper";
 import {
   CustomToonMaterial,
   FFLShaderBlinnMaterial,
@@ -16,16 +16,7 @@ import {
   LUTShaderPretendoMaterial
 } from "./FFLShaderAlternateMaterial";
 
-// Worker-friendly copy of getSetting
-export const getSettingSafe = async (key: string) => {
-  const value = (await localforage.getItem("settings_" + key)) as any;
-
-  // hack?
-  if (value == null && key === "shaderType") {
-    return "wiiu";
-  }
-  return value;
-};
+export const getSettingSafe = getSetting;
 
 export function traverseAddShader(
   model: THREE.Group<THREE.Object3DEventMap>,

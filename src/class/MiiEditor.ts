@@ -18,29 +18,12 @@ import {
   SwitchMiiColorTableLip
 } from "../constants/ColorTables";
 import { ScaleTab } from "../ui/tabs/Scale";
-import Modal from "../ui/components/Modal";
 import { playSound } from "./audio/SoundManager";
-import { AddButtonSounds } from "../util/AddButtonSounds";
 import { FacialHairTab } from "../ui/tabs/FacialHair";
 import { MoleTab } from "../ui/tabs/Mole";
 import { EyebrowTab } from "../ui/tabs/Eyebrow";
 import { GlassesTab } from "../ui/tabs/Glasses";
-import { Config } from "../config";
-import { OptionsTab } from "../ui/tabs/Options";
-import { ExtHatTab } from "../ui/tabs/ExtHat";
-import { Mii2DRenderer } from "./2DRenderer";
 import { getSetting } from "../util/SettingsHelper";
-import { dataToBase64 } from "../util/dataConvert";
-import { parseHexOrB64ToUint8Array } from "../external/ffl.js/ffl";
-
-export enum MiiGender {
-  Male,
-  Female
-}
-export enum RenderMode {
-  Canvas2DRenderer = 0,
-  Canvas3DScene = 1
-}
 export type IconSet = {
   face: string[];
   makeup: string[];
@@ -53,7 +36,6 @@ export type IconSet = {
   goatee: string[];
   hair: string[];
   glasses: string[];
-  hat: string[];
 };
 
 export enum RenderPart {
@@ -73,7 +55,6 @@ export const getMii = () => activeMii;
 let currentEditor: MiiEditor | null = null;
 
 import { _ } from "../util/Lang";
-import { ExtClothesTab } from "../ui/tabs/ExtClothes";
 const __ = _();
 
 export class MiiEditor {
@@ -83,7 +64,6 @@ export class MiiEditor {
   ui!: {
     base: Html;
     mii: Html;
-    renderer: Mii2DRenderer;
     scene: Mii3DScene;
     tabList: Html;
     tabContent: Html;
@@ -91,9 +71,8 @@ export class MiiEditor {
 
   dirty: boolean;
   ready: boolean;
+  initialized: Promise<void>;
 
-  renderingMode!: RenderMode;
-  onShutdown!: (mii: string, shutdownProperly?: boolean) => any | Promise<any>;
   errors: Map<string, { valid: boolean; reason: string }>;
   useAccessibility!: boolean;
 
@@ -101,14 +80,7 @@ export class MiiEditor {
     return currentEditor;
   }
 
-  constructor(
-    gender: MiiGender,
-    onShutdown?: (
-      mii: string,
-      shutdownProperly?: boolean
-    ) => any | Promise<any>,
-    init?: string
-  ) {
+  constructor() {
     window.editor = this;
     currentEditor = this;
 
@@ -119,22 +91,9 @@ export class MiiEditor {
     this.ready = false;
     this.errors = new Map();
 
-    // default male mii
-    let initString =
-      "BAXGigDvV8wSNID/cJl869TJwxYAAAAAAAAAAAAAAAAAAAAAAAAAAE0AaQBpAAAAAAAAAAAAAAAAAAAACAAAAAAAQAMDAQYEBgIKCAQEAgIMAAAAAP8AAAAACAQACgEAIf///0AABAACFAMTBBcNBAAKBAEJ//8A/wAAAP//";
-    if (gender === MiiGender.Female) {
-      initString =
-        "BACnywgm6RFTRIDfGZqVDHu5NhQAAAAAAAAAAAAAAAAAAAAAAAAAAE0AaQBpAAAAAAAAAAAAAAAAAAAACAAAAAAAQAMDAQYEAAIKCAMEBAIMAAAAAP8AAAABCAQACgEADP///0AABAACFAMTBBcNBAAKBAEJ//8A/wAAAP//";
-    }
-    if (init) initString = init;
-    if (onShutdown) {
-      this.onShutdown = onShutdown;
-    }
-
-    this.mii = new Mii(initString);
+    this.mii = new Mii();
     activeMii = this.mii;
-
-    this.#setupUi();
+    this.initialized = this.#setupUi();
   }
 
   #loadInterval!: Timer;
@@ -159,30 +118,18 @@ export class MiiEditor {
   }
   hideLoadIndicator() {
     clearInterval(this.#loadInterval);
-    if (this.ui.mii.qs(".loader")) {
-      this.ui.mii.qs(".loader")!.classOff("active");
-    }
+    this.ui?.mii?.qs(".loader")?.classOff("active");
   }
 
   async #setupUi() {
-    const editMode = await getSetting("editMode");
+    this.useAccessibility = false;
 
-    if (editMode === "2d") {
-      this.renderingMode = RenderMode.Canvas2DRenderer;
-    } else if (editMode === "3d") {
-      if (Config.renderer.allow3DMode === true)
-        this.renderingMode = RenderMode.Canvas3DScene;
-      else this.renderingMode = RenderMode.Canvas2DRenderer;
-    }
-
-    const useAccessibility = await getSetting("accessibilityFeature");
-    this.useAccessibility = useAccessibility;
-
-    this.icons = await fetch("./dist/icons.json?t=" + Date.now()).then((j) =>
+    this.icons = await fetch("./dist/icons.json").then((j) =>
       j.json()
     );
     this.ui = {} as unknown as any;
     this.#setupBase();
+    this.ui.base.on("click", () => this.ui.scene?.stopEndingAnimation());
     this.#updateCssVars();
     await this.#setupMii();
     this.#setupTabs();
@@ -192,75 +139,16 @@ export class MiiEditor {
   #setupBase() {
     this.ui.base = new Html("div").class("ui-base").appendTo("body");
   }
-  #renderModeText(RM: RenderMode) {
-    switch (RM) {
-      case RenderMode.Canvas2DRenderer:
-        return "2D";
-      case RenderMode.Canvas3DScene:
-        return "3D";
-    }
-  }
   async #setupMii() {
     this.ui.mii = new Html("div").class("mii-holder").appendTo(this.ui.base);
     this.ui.mii.append(
+      new Html("button").class("mii-name").html("<span></span>" + EditorIcons.details)
+        .on("click", () => this.ui.tabList.elm.querySelector<HTMLElement>(".tab:last-child")?.click())
+    );
+    this.ui.mii.append(
       new Html("div").html(EditorIcons.loading).class("loader", "active")
     );
-    let nextRenderMode = 0;
-    switch (this.renderingMode) {
-      case RenderMode.Canvas2DRenderer:
-        if (Config.renderer.useRendererServer === true) this.#setup2D();
-        else {
-          await this.#setup3D();
-          this.ui.scene.cameraPan = true;
-          this.ui.scene.focusCameraUpdate();
-        }
-        nextRenderMode = RenderMode.Canvas3DScene;
-        break;
-      case RenderMode.Canvas3DScene:
-        this.#setup3D();
-        nextRenderMode = RenderMode.Canvas2DRenderer;
-        break;
-    }
-
-    const renderModeToggle = AddButtonSounds(
-      new Html("button")
-        .class("render-mode-toggle")
-        .style({ "z-index": "1" })
-        .text(this.#renderModeText(nextRenderMode))
-        .on("click", () => {
-          if (Config.renderer.allow3DMode === false)
-            return Modal.alert(
-              // 3D mode disabled dialog title
-              __("You can't use this feature"),
-              // 3D mode disabled dialog description
-              __(
-                "Sorry, but you can't use this feature because 3D mode is disabled at the moment."
-              )
-            );
-          renderModeToggle.text(this.#renderModeText(this.renderingMode));
-          switch (this.renderingMode) {
-            case RenderMode.Canvas2DRenderer:
-              this.renderingMode = RenderMode.Canvas3DScene;
-              break;
-            case RenderMode.Canvas3DScene:
-              this.renderingMode = RenderMode.Canvas2DRenderer;
-          }
-          if (this.ui.scene && Config.renderer.useRendererServer === false) {
-            this.ui.scene.cameraPan = !Boolean(this.renderingMode);
-            this.ui.scene.focusCameraUpdate();
-            console.log("why this Really not work :(", this.renderingMode);
-            return;
-          }
-          this.render();
-        })
-        .appendTo(this.ui.mii)
-    );
-  }
-  #setup2D() {
-    // TODO: Actually support the 2D renderer
-    // this.ui.renderer = new Mii2DRenderer(this.ui.mii.elm, this.mii);
-    /* renderImage */
-    new Html("img").attr({ crossorigin: "anonymous" }).appendTo(this.ui.mii);
+    await this.#setup3D();
   }
   async #setup3D() {
     this.ui.scene = new Mii3DScene(
@@ -271,17 +159,13 @@ export class MiiEditor {
       undefined,
       this
     );
-    if (this.ui.scene && Config.renderer.useRendererServer === false) {
-      this.ui.scene.cameraPan = Boolean(this.renderingMode);
-      this.ui.scene.focusCameraUpdate();
-    }
+    this.ui.scene.cameraPan = true;
+    this.ui.scene.focusCameraUpdate();
     await this.ui.scene.init();
     this.ui.mii.append(this.ui.scene.getRendererElement());
     // Resize after canvas is in the DOM so dimensions are correct
     this.ui.scene.resize();
-    window.addEventListener("resize", () => {
-      this.ui.scene.resize();
-    });
+    window.addEventListener("resize", this.resize);
     this.ui.scene.focusCamera(CameraPosition.MiiHead);
     this.ui.scene.getRendererElement().classList.add("ready");
     this.ui.mii.qs(".loader")!.classOff("active");
@@ -338,6 +222,8 @@ export class MiiEditor {
     }
   }
   #setupTabs() {
+    this.ui.mii.qs(".mii-name span")!.text(this.mii.nickname);
+    this.ui.mii.qs(".mii-name")!.attr({ title: __("Profile") });
     const TabInit = (Tab: TabBase, CameraFocusPart: CameraPosition) => {
       return async (content: Html) => {
         if (this.ui.scene) this.ui.scene.focusCamera(CameraFocusPart);
@@ -345,6 +231,7 @@ export class MiiEditor {
           container: content,
           callback: (mii, forceRender, renderPart, bodyUpdateType) => {
             this.mii = mii;
+            this.ui.mii.qs(".mii-name span")!.text(mii.nickname);
             activeMii = mii;
             // use of forceRender forces reload of the head in 3D mode
             this.render(forceRender, renderPart, bodyUpdateType);
@@ -368,10 +255,6 @@ export class MiiEditor {
       {
         icon: EditorIcons.hair,
         select: TabInit(HairTab, CameraPosition.MiiHead)
-      },
-      {
-        icon: EditorIcons.hat,
-        select: TabInit(ExtHatTab, CameraPosition.MiiHead)
       },
       {
         icon: EditorIcons.eyebrows,
@@ -410,65 +293,17 @@ export class MiiEditor {
         select: TabInit(FavoriteColorTab, CameraPosition.MiiFullBody)
       },
       {
-        icon: EditorIcons.clothes,
-        select: TabInit(ExtClothesTab, CameraPosition.MiiFullBody)
-      },
-      {
         icon: EditorIcons.details,
         select: TabInit(MiscTab, CameraPosition.MiiFullBody)
       },
-      {
-        icon: EditorIcons.save + "<span>Save / Exit</span>",
-        type: "tab-save",
-        select: () => {
-          if (this.dirty === true)
-            Modal.modal(
-              "Save Mii",
-              "Would you like to save?",
-              "body",
-              {
-                text: "Save & Exit",
-                callback: () => {
-                  this.shutdown();
-                }
-              },
-              {
-                text: "Exit Without Saving",
-                callback: () => {
-                  this.shutdown(false);
-                }
-              },
-              {
-                text: "Cancel"
-              }
-            );
-          else
-            Modal.modal(
-              "Quitting Editor",
-              "No changes were made. Are you sure you want to exit?",
-              "body",
-              {
-                text: "Save & Exit",
-                callback: () => {
-                  this.shutdown();
-                }
-              },
-              {
-                text: "Exit Without Saving",
-                callback: () => {
-                  this.shutdown(false);
-                }
-              },
-              {
-                text: "Cancel"
-              }
-            );
-        },
-        update: false
-      }
     ]);
     this.ui.tabList = tabs.list;
     this.ui.tabContent = tabs.content;
+    const labels = ["Face", "Hair", "Eyebrows", "Eyes", "Nose", "Mouth", "Facial hair",
+      "Mole", "Glasses", "Body", "Favorite Color", "Profile"];
+    tabs.list.qsa(".tab")?.forEach((el, i) => {
+      el?.attr({ title: __(labels[i]), "aria-label": __(labels[i]) });
+    });
     this.ui.base.appendMany(tabs.list, tabs.content);
   }
 
@@ -477,155 +312,27 @@ export class MiiEditor {
     renderPart: RenderPart = RenderPart.Head,
     bodyUpdateType: BodyUpdateType = BodyUpdateType.None
   ) {
-    if (Config.renderer.allow3DMode === false)
-      this.renderingMode = RenderMode.Canvas2DRenderer;
-    // every "img" here should be changed to "canvas.renderer" for new 2d mode.
-    switch (this.renderingMode) {
-      case RenderMode.Canvas2DRenderer:
-        if (Config.renderer.useRendererServer === false) {
-          if (this.ui.mii.qs("canvas.scene") === null) {
-            await this.#setup3D();
-          }
-          this.ui.mii.qs("canvas.scene")?.style({ display: "block" });
-          this.ui.scene.mii = this.mii;
-          if (renderPart === RenderPart.Body) {
-            // only reload body
-            this.ui.scene.updateBody(bodyUpdateType);
-            this.ui.scene.resize();
-          } else if (forceReloadHead) {
-            // reload head and body
-            if (bodyUpdateType !== BodyUpdateType.None) {
-              this.ui.scene.updateBody(bodyUpdateType);
-            }
-            this.ui.scene.updateMiiHead(renderPart);
-            this.ui.scene.sparkle();
-            this.ui.scene.resize();
-          }
-          return;
-        }
-        if (this.ui.mii.qs("img") === null) {
-          this.#setup2D();
-        }
-        if (this.ui.mii.qs("canvas.scene")) {
-          this.ui.mii.qs("canvas.scene")?.style({ display: "none" });
-        }
-        this.ui.mii.qs("img")?.style({ display: "block" });
-
-        let pantsColor: string = "gray";
-        if (this.mii.special === 1) {
-          pantsColor = "gold";
-        }
-        if (this.mii.favorite) {
-          pantsColor = "red";
-        }
-        // replace for new 2d mode
-        this.ui.mii
-          .qs("img")
-          ?.style({ display: "block" })
-          .attr({
-            src: `${
-              Config.renderer.renderFullBodyURL
-            }&data=${encodeURIComponent(this.mii.exportHex("studioData"))}&${
-              Config.renderer.hatTypeParam
-            }=${this.mii.hatType + Config.renderer.hatTypeAdd}&${
-              Config.renderer.hatColorParam
-            }=${
-              (this.mii.hatFavoriteColor !== -1
-                ? this.mii.hatFavoriteColor - 1
-                : -1) + Config.renderer.hatColorAdd
-            }&miic=${encodeURIComponent(
-              dataToBase64(this.mii.export("miic"))
-            )}&pantsColor=${pantsColor}`
-          });
-        // this.ui.renderer.mii = this.mii;
-        // this.ui.renderer.render();
-        break;
-      case RenderMode.Canvas3DScene:
-        if (this.ui.mii.qs("canvas.scene") === null) {
-          await this.#setup3D();
-        }
-        if (this.ui.mii.qs("img")) {
-          this.ui.mii.qs("img")?.style({ display: "none" });
-        }
-        this.ui.mii.qs("canvas.scene")?.style({ display: "block" });
-        this.ui.scene.mii = this.mii;
-        if (renderPart === RenderPart.Body) {
-          // only reload body
-          this.ui.scene.updateBody(bodyUpdateType);
-        } else if (forceReloadHead) {
-          // reload head and body
-          if (bodyUpdateType !== BodyUpdateType.None) {
-            this.ui.scene.updateBody(bodyUpdateType);
-          }
-          this.ui.scene.updateMiiHead(renderPart);
-          this.ui.scene.sparkle();
-        }
-        break;
+    this.ui.scene.mii = this.mii;
+    if (renderPart === RenderPart.Body || bodyUpdateType !== BodyUpdateType.None)
+      await this.ui.scene.updateBody(bodyUpdateType);
+    if (renderPart !== RenderPart.Body && forceReloadHead) {
+      await this.ui.scene.updateMiiHead(renderPart);
+      this.ui.scene.sparkle();
     }
   }
-  #disableUI() {
-    this.ui.mii.qs("button")!.classOn("disabled");
-    this.ui.tabList.classOn("disabled");
-    this.ui.tabContent.classOn("disabled");
+
+  async refresh(mii = this.mii) {
+    this.ui.scene.stopEndingAnimation();
+    this.mii = activeMii = mii;
+    this.errors.clear();
+    this.ui.scene.shaderType = await getSetting("shaderType");
+    await this.render(true, RenderPart.Head, BodyUpdateType.ClothingUpdate);
+    this.#updateCssVars();
+    this.ui.tabList.cleanup();
+    this.ui.tabContent.cleanup();
+    this.#setupTabs();
+    this.ui.scene.resize();
   }
-  async shutdown(shouldSave: boolean = true) {
-    if (shouldSave) {
-      if (Array.from(this.errors.values()).find((i) => i.valid === false)) {
-        let errorList = [];
-        for (const value of this.errors.values()) {
-          if (value.valid === false) errorList.push(value.reason);
-        }
-        Modal.alert(
-          "Notice",
-          "You need to fix the following issues before you can save:\n\n" +
-            errorList.map((e) => `• ${e}`).join("\n")
-        );
-        return;
-      }
 
-      if (this.renderingMode === RenderMode.Canvas3DScene) {
-        await new Promise((resolve, reject) => {
-          this.#disableUI();
-          // Tell scene to change animation
-          this.ui.scene.playEndingAnimation();
-          setTimeout(() => {
-            resolve(null);
-          }, 1500);
-        });
-      }
-
-      if (Config.syncAPIBase) {
-        await fetch(Config.syncAPIBase + "/archive", {
-          body: JSON.stringify({
-            nickname: this.mii.nickname,
-            creator: this.mii.creator,
-            ffsd: this.mii.exportBase64("ffsd"),
-            data: this.mii.exportBase64("miic"),
-            studio: this.mii.exportBase64("studioData")
-          }),
-          method: "POST",
-          headers: { "content-type": "application/json" }
-        }).catch(undefined);
-      }
-    }
-
-    if (this.#loadInterval) {
-      clearInterval(this.#loadInterval);
-    }
-
-    this.ui.base.classOn("closing");
-    setTimeout(() => {
-      if (this.ui.scene) {
-        this.ui.scene.shutdown();
-      }
-      this.ui.base.cleanup();
-      if (this.onShutdown) {
-        this.onShutdown(dataToBase64(this.mii.export("miic")), shouldSave);
-      }
-
-      document.dispatchEvent(new CustomEvent("editor-shutdown"));
-      window.editor = null;
-      currentEditor = null;
-    }, 500);
-  }
+  private resize = () => this.ui.scene.resize();
 }

@@ -9,7 +9,6 @@ import {
   cLightSpecularFFLIconWithBody,
   FFLToonMaterial
 } from "./fflShaderConst";
-import { getSettingSafe } from "./ShaderUtils";
 
 /**
  * Variant of FFLShaderMaterial that forces specular mode to Blinn-Phong.
@@ -146,10 +145,6 @@ class CustomToonMaterial extends MeshToonMaterial {
     });
     super(options);
 
-    getSettingSafe("toonShaderOutline").then((value) => {
-      if (value === true) {
-      }
-    });
   }
 }
 

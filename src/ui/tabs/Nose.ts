@@ -7,7 +7,6 @@ import type { TabRenderInit } from "../../constants/TabRenderType";
 import EditorIcons from "../../constants/EditorIcons";
 import { RenderPart } from "../../class/MiiEditor";
 import {
-  makeSeparatorGapThinDesktop,
   MiiNoseTable,
   rearrangeArray
 } from "../../constants/MiiFeatureTable";
@@ -24,14 +23,13 @@ export function NoseTab(data: TabRenderInit) {
         noseType: {
           label: __("Type"),
           items: rearrangeArray(
-            ArrayNum(18).map((k) => ({
+            ArrayNum(12).map((k) => ({
               type: FeatureSetType.Icon,
               value: k,
               icon: data.icons.nose[k],
               part: RenderPart.Head
             })),
-            MiiNoseTable,
-            makeSeparatorGapThinDesktop
+            MiiNoseTable
           )
         },
         nosePosition: {

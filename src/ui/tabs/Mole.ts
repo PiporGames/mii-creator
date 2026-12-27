@@ -60,7 +60,7 @@ export function MoleTab(data: TabRenderInit) {
               soundStart: "scale_down",
               soundEnd: "scale_up",
               min: 0,
-              max: 7,
+              max: 8,
               part: RenderPart.Face,
               label: data.useAccessibility ? __("Scale") : undefined
             }

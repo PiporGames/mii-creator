@@ -34,6 +34,13 @@ export function TabList(tabs: Tab[], type: TabListType = TabListType.Square) {
     let tabElm = AddButtonSounds(
       new Html("div")
         .classOn("tab")
+        .attr({ role: "button", tabindex: "0" })
+        .on("keydown", (e) => {
+          if (e instanceof KeyboardEvent && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            tabElm.elm.click();
+          }
+        })
         .html(tab.icon)
         .on("click", async () => {
           selectTab(tabElm, tab.select, tab.update!);

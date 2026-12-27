@@ -3,7 +3,6 @@ import {
   MiiPagedFeatureSet
 } from "../components/MiiPagedFeatureSet";
 import {
-  MiiHairColorTable,
   SwitchMiiColorTable,
   Ver3HairColorTable
 } from "../../constants/ColorTables";
@@ -11,12 +10,6 @@ import { ArrayNum } from "../../util/Numbers";
 import type { TabRenderInit } from "../../constants/TabRenderType";
 import EditorIcons from "../../constants/EditorIcons";
 import { RenderPart } from "../../class/MiiEditor";
-import {
-  makeSeparatorFSI,
-  makeSeparatorGapThinLaptop,
-  MiiSwitchColorTable,
-  rearrangeArray
-} from "../../constants/MiiFeatureTable";
 
 import { _ } from "../../util/Lang";
 const __ = _();
@@ -29,7 +22,7 @@ export function FacialHairTab(data: TabRenderInit) {
       entries: {
         mustacheType: {
           label: __("Mustache"),
-          items: ArrayNum(6).map((k) => ({
+          items: ArrayNum(4).map((k) => ({
             type: FeatureSetType.Icon,
             value: k,
             icon: data.icons.mustache[k],
@@ -68,7 +61,7 @@ export function FacialHairTab(data: TabRenderInit) {
         },
         beardType: {
           label: __("Beard"),
-          items: ArrayNum(6).map((k) => ({
+          items: ArrayNum(4).map((k) => ({
             type: FeatureSetType.Icon,
             value: k,
             icon: data.icons.goatee[k],
@@ -77,27 +70,13 @@ export function FacialHairTab(data: TabRenderInit) {
         },
         beardColor: {
           label: data.useAccessibility ? __("Color") : EditorIcons.color,
-          items: [
-            ...ArrayNum(8).map((k) => ({
+          items: ArrayNum(8).map((k) => ({
               type: FeatureSetType.Icon,
               value: Ver3HairColorTable[k],
               color: SwitchMiiColorTable[Ver3HairColorTable[k]],
               part: RenderPart.Head,
               property: "beardColor"
-            })),
-            makeSeparatorFSI(),
-            ...rearrangeArray(
-              ArrayNum(100).map((k) => ({
-                type: FeatureSetType.Icon,
-                value: k,
-                color: SwitchMiiColorTable[k],
-                part: RenderPart.Head,
-                property: "beardColor"
-              })),
-              MiiSwitchColorTable,
-              makeSeparatorGapThinLaptop
-            )
-          ]
+          }))
         }
       }
     })

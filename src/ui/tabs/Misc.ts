@@ -1,8 +1,8 @@
 import Html from "@datkat21/html";
 import type { TabRenderInit } from "../../constants/TabRenderType";
 import { Input } from "../components/Input";
-import Mii from "../../class/MiiData";
-import { BodyUpdateType, MiiEditor, RenderPart } from "../../class/MiiEditor";
+import { monthDays } from "../../class/struct/RFLStoreData";
+import { BodyUpdateType, RenderPart } from "../../class/MiiEditor";
 import { decodeUTF16LE, encodeUTF16LE } from "../../util/dataConvert";
 
 import { _ } from "../../util/Lang";
@@ -11,21 +11,40 @@ import {
   MiiPagedFeatureSet
 } from "../components/MiiPagedFeatureSet";
 import EditorIcons from "../../constants/EditorIcons";
-import { makeSeparatorGapThinFSI } from "../../constants/MiiFeatureTable";
 const __ = _();
 
 export function MiscTab(data: TabRenderInit) {
-  let tmpMii = new Mii(data.mii.export());
-  const setProp = (prop: string, val: any) => {
-    // i hate this
-    if (MiiEditor.getCurrentEditor() !== null) {
-      tmpMii = MiiEditor.getCurrentEditor()!.mii;
-    }
-
-    (tmpMii as any)[prop] = val;
+  const tmpMii = data.mii;
+  const setProp = <K extends keyof typeof tmpMii>(prop: K, val: typeof tmpMii[K]) => {
+    tmpMii[prop] = val;
     data.callback(tmpMii, false, RenderPart.Head, BodyUpdateType.None);
     return true;
   };
+  const month = document.createElement("select");
+  const day = document.createElement("select");
+  month.setAttribute("aria-label", __("Month"));
+  day.setAttribute("aria-label", __("Day"));
+  const fmt = new Intl.DateTimeFormat(document.documentElement.lang, { month: "long" });
+  monthDays.forEach((_, i) => month.add(new Option(i ? fmt.format(new Date(2000, i - 1, 1)) : "—", String(i))));
+  month.value = String(tmpMii.birthMonth);
+  function showDays() {
+    day.replaceChildren();
+    day.disabled = !tmpMii.birthMonth;
+    if (day.disabled) day.add(new Option("—", "0"));
+    for (let i = 1; i <= monthDays[tmpMii.birthMonth]; i++) day.add(new Option(String(i)));
+    day.value = String(tmpMii.birthDay);
+  }
+  showDays();
+  month.onchange = () => {
+    tmpMii.birthDay = Math.min(tmpMii.birthDay || 1, monthDays[Number(month.value)]);
+    setProp("birthMonth", Number(month.value));
+    showDays();
+  };
+  day.onchange = () => setProp("birthDay", Number(day.value));
+  const mingle = document.createElement("input");
+  mingle.type = "checkbox";
+  mingle.checked = !tmpMii.localonly;
+  mingle.onchange = () => setProp("localonly", Number(!mingle.checked));
   data.container.appendMany(
     new Html("div")
       .style({
@@ -78,7 +97,9 @@ export function MiscTab(data: TabRenderInit) {
             return true;
           },
           data.editor
-        )
+        ),
+        new Html("div").class("birthday").text(__("Birthday")).appendMany(month, day),
+        new Html("label").class("birthday").text(__("Allow mingling")).append(mingle)
       ),
     new Html("div")
       .class("input-group")
@@ -94,6 +115,7 @@ export function MiscTab(data: TabRenderInit) {
           entries: {
             gender: {
               label: __("Gender"),
+              header: __("Gender"),
               items: [
                 {
                   type: FeatureSetType.Switch,
@@ -114,7 +136,8 @@ export function MiscTab(data: TabRenderInit) {
               ]
             },
             favorite: {
-              label: __("Favorite/Special"),
+              label: __("Favorite"),
+              header: __("Favorite"),
               items: [
                 {
                   type: FeatureSetType.Switch,
@@ -127,24 +150,11 @@ export function MiscTab(data: TabRenderInit) {
                   bodyUpdateType: BodyUpdateType.ClothingUpdate,
                   soundOff: "select_color",
                   soundOn: "select_color"
-                },
-                makeSeparatorGapThinFSI(),
-                {
-                  type: FeatureSetType.Switch,
-                  iconOff: __("Normal"),
-                  iconOn: __("Special"),
-                  property: "special",
-                  isNumber: true,
-                  forceRender: false,
-                  part: RenderPart.Body,
-                  bodyUpdateType: BodyUpdateType.ClothingUpdate,
-                  soundOff: "select_color",
-                  soundOn: "select_color"
                 }
               ]
             }
           }
-        })
+        }, true)
       )
   );
 }

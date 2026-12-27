@@ -37,12 +37,12 @@ export function Input(
   }
   let input: Html = new Html("input")
     .id(id)
-    .attr({ type: "text", value: value })
+    .attr({ type: "text", value: value, maxlength: "10" })
     .on("input", (e) => {
       const target = e.target as HTMLInputElement;
       checkValidity(target.value);
     });
-  if (validate) validate(value);
+  editor?.errors.delete(label);
   return new Html("div")
     .class("input-group")
     .appendMany(new Html("label").attr({ for: id }).text(label), input);

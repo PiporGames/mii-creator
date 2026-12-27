@@ -61,10 +61,7 @@ export class SoundManager {
 
   playSound(name: string) {
     const soundBuffer = this.soundBufs[name];
-    if (!soundBuffer) {
-      console.error(`Sound "${name}" not found.`);
-      return;
-    }
+    if (!soundBuffer || this.muted || this.audioContext.state !== "running") return;
 
     if (this.queue.has(name)) return;
 

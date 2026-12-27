@@ -87,20 +87,16 @@ export const MiiHairFlipTable = [
 
 export function rearrangeArray(
   array: any[],
-  lookupTable: Record<number, number> | number[][],
-  separator = makeSeparatorGapThinDesktop
+  lookupTable: Record<number, number> | number[][]
 ): any[] {
   let rearrangedArray: any[] = [];
 
   if (Array.isArray(lookupTable) && Array.isArray(lookupTable[0])) {
-    // 2D array case (page-based sorting with separators)
+    // Keep the original order in one continuous grid.
     for (const page of lookupTable) {
       let pageItems = page
         .map((index) => array[index])
         .filter((i) => i !== undefined);
-      if (rearrangedArray.length > 0 && pageItems.length > 0) {
-        rearrangedArray.push(separator()); // Add separator between pages
-      }
       rearrangedArray.push(...pageItems);
     }
   } else {

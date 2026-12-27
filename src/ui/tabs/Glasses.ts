@@ -3,7 +3,6 @@ import {
   MiiPagedFeatureSet
 } from "../components/MiiPagedFeatureSet";
 import {
-  MiiGlassesColorTable,
   SwitchMiiColorTable,
   Ver3GlassColorTable
 } from "../../constants/ColorTables";
@@ -11,12 +10,6 @@ import { ArrayNum } from "../../util/Numbers";
 import type { TabRenderInit } from "../../constants/TabRenderType";
 import EditorIcons from "../../constants/EditorIcons";
 import { RenderPart } from "../../class/MiiEditor";
-import {
-  makeSeparatorFSI,
-  makeSeparatorGapThinLaptop,
-  MiiSwitchColorTable,
-  rearrangeArray
-} from "../../constants/MiiFeatureTable";
 
 import { _ } from "../../util/Lang";
 const __ = _();
@@ -25,43 +18,25 @@ export function GlassesTab(data: TabRenderInit) {
   data.container.append(
     MiiPagedFeatureSet({
       mii: data.mii,
-      // hacky workaround for color palette
-      onChange: (newMii, forceRender, renderPart, updateType) => {
-        data.callback(newMii, forceRender, renderPart, updateType);
-      },
+      onChange: data.callback,
       entries: {
         glassType: {
           label: __("Type"),
-          items: ArrayNum(20).map((k) => ({
+          items: ArrayNum(9).map((k) => ({
             type: FeatureSetType.Icon,
             value: k,
             icon: data.icons.glasses[k],
             part: RenderPart.Head
           }))
         },
-        glassesColor: {
+        glassColor: {
           label: data.useAccessibility ? __("Color") : EditorIcons.color,
-          items: [
-            ...ArrayNum(6).map((k) => ({
+          items: ArrayNum(6).map((k) => ({
               type: FeatureSetType.Icon,
               value: Ver3GlassColorTable[k],
               color: SwitchMiiColorTable[Ver3GlassColorTable[k]],
-              part: RenderPart.Head,
-              property: "glassColor"
-            })),
-            makeSeparatorFSI(),
-            ...rearrangeArray(
-              ArrayNum(100).map((k) => ({
-                type: FeatureSetType.Icon,
-                value: k,
-                color: SwitchMiiColorTable[k],
-                part: RenderPart.Head,
-                property: "glassColor"
-              })),
-              MiiSwitchColorTable,
-              makeSeparatorGapThinLaptop
-            )
-          ]
+              part: RenderPart.Head
+          }))
         },
         glassesPosition: {
           label: __("Position"),

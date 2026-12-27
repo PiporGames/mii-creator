@@ -1,0 +1,208 @@
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+:root {
+  font: 16px NTLG, "Trebuchet MS", sans-serif;
+  color: #384b55;
+  background: #e8f1f4;
+  --blue: #008abb;
+  --line: #c6d6dc;
+  accent-color: var(--blue);
+}
+body {
+  color: #384b55;
+  --text: #384b55;
+  --selection-color: var(--blue);
+  --stroke: #b6c8cf;
+  --stroke-dim: var(--line);
+  --root: white;
+  --container: #edf5f8;
+  --sub-container: white;
+  --hover: #d9e8ef;
+  --focus: #dcf4ff;
+  --bar: 80px;
+  margin: 0;
+  min-height: 100dvh;
+  background: repeating-linear-gradient(#ffffff38 0 2px, transparent 2px 5px);
+}
+header {
+  background: linear-gradient(white, #f8fafb);
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 3px 8px #2b536313;
+}
+.bar, button, h2, dialog label { display: flex; align-items: center }
+.bar { width: min(1120px, 94%); margin: auto; height: var(--bar); gap: 12px }
+h1 { margin: 0 auto 0 0; font: bold 34px "Trebuchet MS", sans-serif; letter-spacing: -2px }
+h1 span { color: #009aca }
+small { font: bold 23px "Trebuchet MS", sans-serif; color: #77868d; letter-spacing: -1px; border-left: 2px solid #d6e0e5; margin-left: 7px; padding-left: 13px }
+button, select, input {
+  font: inherit;
+  color: inherit;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  min-width: 0;
+}
+button, select {
+  cursor: pointer;
+  min-height: 44px;
+  background: linear-gradient(white 35%, #e8eff2);
+  box-shadow: 0 2px 0 #b5c5ce, inset 0 0 0 2px white;
+  padding: 0 18px;
+  gap: 9px;
+  justify-content: center;
+}
+button:hover, select:hover { border-color: #04a4d5; color: #006f94 }
+button:active { transform: translateY(1px); box-shadow: none }
+:focus-visible { outline: 3px solid #005880; outline-offset: 3px }
+.bar svg {
+  width: 23px;
+  height: 23px;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  fill: none;
+}
+#settings { border-radius: 50%; width: 44px; padding: 0 }
+#export, dialog button {
+  background: linear-gradient(#1fbde4, #008aba);
+  border-color: #008dbb;
+  color: white;
+  text-shadow: 0 1px 2px #004a6b;
+  box-shadow: inset 0 1px 2px #ffffff90, 0 2px 0 #00658b;
+}
+#export:hover, dialog button:hover { filter: brightness(1.07) }
+dialog { padding: 26px; border-radius: 22px; border: 1px solid var(--line); color: inherit; max-width: 96vw }
+dialog::backdrop { background: #16374766 }
+dialog label { margin-block: 14px; justify-content: space-between; gap: 24px }
+dialog input[type=checkbox], .birthday input { width: 26px; height: 26px; accent-color: var(--blue) }
+dialog button { width: 100%; margin-top: 24px }
+#loading { text-align: center; position: relative; z-index: 3 }
+.ui-base {
+  top: calc(var(--bar) + 4vh);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(1120px, 94%);
+  height: min(740px, calc(92dvh - var(--bar)));
+  grid-template-areas: "mii tabList" "mii tabContent";
+  grid-template-columns: 39fr 61fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  border: 1px solid #b1c9d2;
+  box-shadow: 0 8px 25px #4064791a, 0 3px 0 #cadbe2;
+}
+.ui-base > div { min-width: 0; min-height: 0; border-radius: 0 }
+.ui-base .mii-holder {
+  background: radial-gradient(ellipse at 50% 43%, white, transparent 70%),
+    radial-gradient(#fff9 1px, transparent 1.5px) 0 0/14px 14px, #c0e8f6;
+  border-right: 1px solid var(--line);
+}
+.ui-base > .tab-list {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(#f7fafa, #e6eef1);
+}
+.ui-base > .tab-list .tab.tab-square {
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  width: 100% !important;
+  height: 50px !important;
+  padding: 0;
+}
+.ui-base > .tab-list .tab.tab-square.active {
+  color: white;
+  background: linear-gradient(#1fbde4, #008aba);
+  box-shadow: inset 0 1px 3px #ffffff90, 0 2px 0 #00658b;
+}
+.ui-base > .tab-content { border: 0; padding: 0 12px 12px; max-height: none }
+.ui-base .tab-content .feature-set-group { gap: 12px; padding: 15px 6px }
+.ui-base .feature-set-group:has(> .feature-item) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(68px, 1fr));
+  align-content: start;
+}
+.ui-base .feature-set-group > .feature-item {
+  min-width: 0;
+  height: 68px;
+}
+.ui-base .feature-set-group > .feature-item svg { max-width: 100%; max-height: 100% }
+.ui-base .feature-set-inline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 12px;
+}
+.ui-base .feature-set-inline .feature-set-header {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: center;
+}
+.ui-base .tab-content .feature-item, .ui-base .tab-list .tab.tab-square {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(white 35%, #edf3f6);
+  box-shadow: 0 2px 0 #b5c5ce, inset 0 0 0 2px white;
+}
+.ui-base .tab-content .feature-item.active {
+  background: #e2f7ff;
+  box-shadow: 0 0 0 3px #009dce;
+}
+.ui-base .feature-item:hover, .ui-base .tab-list .tab.tab-square:hover { border-color: #04a4d5 }
+.ui-base .tab-content .feature-set-container .tab-list { max-width: 100%; overflow: auto }
+.ui-base .tab-content .feature-set-container .tab-rectangle { white-space: nowrap; padding: 6px 12px; min-width: 46px }
+.ui-base .feature-set-container > .tab-content { min-height: 0; max-height: none }
+.ui-base .input-group input[type=text] { background: white; color: var(--text) }
+.mii-name {
+  position: absolute;
+  top: 16px;
+  z-index: 1;
+  padding: 0 16px;
+  border-radius: 24px;
+  min-width: 154px;
+}
+.mii-name svg { width: 27px; height: 27px }
+.birthday { display: flex; flex-wrap: wrap; align-items: center; gap: 10px }
+.birthday select { padding: 0 8px; min-height: 38px; box-shadow: none }
+@media (max-width: 760px) {
+  body { --bar: 60px }
+  .bar { width: 97%; gap: 5px }
+  h1 { font-size: 24px }
+  small, #open svg, #new svg { display: none }
+  .bar button { padding: 0 10px; min-height: 38px; font-size: 14px }
+  #settings { width: 38px }
+  .ui-base {
+    top: var(--bar);
+    grid-template-areas: "mii" "tabList" "tabContent";
+    grid-template-columns: 100%;
+    grid-template-rows: 36% auto minmax(0, 1fr);
+    height: calc(100dvh - var(--bar));
+    width: 100%;
+    border-radius: 0;
+  }
+  .ui-base > .tab-list { padding: 6px 10px; gap: 5px }
+  .ui-base > .tab-list .tab.tab-square { height: 39px !important }
+  .tab-square svg { height: 40px; width: 40px }
+  .ui-base > .tab-content { padding: 0 3px }
+  .ui-base .tab-content .feature-set-group { gap: 9px }
+  .ui-base .feature-set-group:has(> .feature-item) {
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  }
+  .ui-base .feature-set-group > .feature-item { height: 52px; min-height: 52px }
+  .ui-base .tab-content .feature-set-container .tab-rectangle { padding: 4px 8px; font-size: 14px }
+  .ui-base .feature-set-container { gap: 0 }
+  .ui-base .tab-content .tab-content { max-height: none }
+  .mii-name { top: 6px; left: 8px; min-height: 34px; min-width: 0; font-size: 13px; padding: 0 6px; gap: 0 }
+  .mii-name svg { width: 21px }
+}
+@media (max-width: 490px) {
+  .bar button { font-size: clamp(11px, 3.2vw, 14px); padding: 0 6px; white-space: nowrap }
+  h1 { font-size: 21px }
+  #export svg { display: none }
+}

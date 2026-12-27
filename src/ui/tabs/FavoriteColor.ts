@@ -2,21 +2,11 @@ import {
   FeatureSetType,
   MiiPagedFeatureSet
 } from "../components/MiiPagedFeatureSet";
-import {
-  ForbiddenShirtPantColors,
-  MiiFavoriteColorLookupTable,
-  SwitchMiiColorTable
-} from "../../constants/ColorTables";
+import { MiiFavoriteColorLookupTable } from "../../constants/ColorTables";
 import { ArrayNum } from "../../util/Numbers";
 import type { TabRenderInit } from "../../constants/TabRenderType";
 import { numToHex } from "../../util/NumberToHexString";
 import { BodyUpdateType, RenderPart } from "../../class/MiiEditor";
-import {
-  makeSeparatorGapThinFSI,
-  makeSeparatorGapThinLaptop,
-  MiiSwitchColorTable,
-  rearrangeArray
-} from "../../constants/MiiFeatureTable";
 
 import { _ } from "../../util/Lang";
 const __ = _();

@@ -2,7 +2,6 @@ import Html from "@datkat21/html";
 // import Mii from "../../external/mii-js/mii";
 import Mii from "../../class/MiiData";
 import { TabList, TabListType, type Tab } from "./TabList";
-import md5 from "md5";
 import { playSound } from "../../class/audio/SoundManager";
 import { BodyUpdateType, MiiEditor, RenderPart } from "../../class/MiiEditor";
 
@@ -115,13 +114,8 @@ export interface FeatureSet {
 
 export const playHoverSound = () => playSound("hover");
 
-export function MiiPagedFeatureSet(set: FeatureSet) {
-  let tmpMii: Mii | any;
-  if (set.mii)
-    if (set.miiIsNotMii === undefined || set.miiIsNotMii === false)
-      tmpMii = new Mii((set.mii as Mii).export());
-    else tmpMii = set.mii;
-  else tmpMii = {};
+export function MiiPagedFeatureSet(set: FeatureSet, inline = false) {
+  let tmpMii: any = set.mii ?? {};
 
   let setContainer = new Html("div").class("feature-set-container");
 
@@ -153,7 +147,7 @@ export function MiiPagedFeatureSet(set: FeatureSet) {
 
         if ("items" in entry) {
           for (const item of entry.items) {
-            const id = md5(String(Math.random() * 21412855));
+            const id = `${key}-${setList.elm.childElementCount}`;
 
             let forceRender = true,
               updateType = BodyUpdateType.None;
@@ -208,6 +202,13 @@ export function MiiPagedFeatureSet(set: FeatureSet) {
                 }
                 let featureItem = new Html("div")
                   .class("feature-item")
+                  .attr({ role: "button", tabindex: "0", "aria-label": `${key} ${Number(item.value) + 1}` })
+                  .on("keydown", (e) => {
+                    if (e instanceof KeyboardEvent && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      featureItem.elm.click();
+                    }
+                  })
                   .on("pointerenter", playHoverSound)
                   .on("click", async () => {
                     let value;
@@ -548,16 +549,13 @@ export function MiiPagedFeatureSet(set: FeatureSet) {
           }
         }
 
-        window.LazyLoad.update();
       }
     });
   }
 
-  if (Object.keys(set.entries).length === 1) {
-    let tabs = TabList(tabListInit, TabListType.NotSquare);
-    tabs.list.appendTo(setContainer);
-    tabs.content.appendTo(setContainer);
-    // tabListInit[0].select(setContainer);
+  if (inline) {
+    setContainer.classOn("feature-set-inline");
+    for (const tab of tabListInit) tab.select(setContainer);
   } else {
     let tabs = TabList(tabListInit, TabListType.NotSquare);
     tabs.list.appendTo(setContainer);

@@ -1,23 +1,10 @@
 import _ from "../../external/ffl.js/struct-fu";
-import type { StructInstance } from "../../external/ffl.js/struct-fu";
-import {
-  EmptyMiiCreatorV4Data,
-  type MiiCreatorV4Data
-} from "./MiiCreatorV4Data";
-import {
-  Ver3EyeColorTable,
-  Ver3FacelineColorTable,
-  Ver3GlassColorTable,
-  Ver3HairColorTable,
-  Ver3MouthColorTable
-} from "../../constants/ColorTables";
 
-export const RFLCreateID = _.struct([_.uint8("data", 8)]) as StructInstance<{
-  data: Uint8Array;
-}>;
-
-// example RCD
-// 2A8A0062000000000000000000000000000000000000005AC00053D9A611223320047900694008C3486D8C58007298AB008A008A25040061000000000000000000000000000000000000
+// Wii stores one texture index for both makeup and wrinkles.
+export const faceTextures = [
+  [0, 0], [1, 0], [6, 0], [9, 0], [0, 5], [0, 2],
+  [0, 3], [0, 7], [0, 8], [10, 0], [0, 9], [0, 11]
+];
 
 export const RFLCharData = _.struct([
   _.ubit("padding0", 1),
@@ -30,7 +17,8 @@ export const RFLCharData = _.struct([
 
   _.uint8("height"),
   _.uint8("build"),
-  _.struct("create_id", [RFLCreateID]),
+  _.uint32("miiId"),
+  _.uint32("systemId"),
 
   _.ubit("faceType", 3),
 
@@ -91,157 +79,79 @@ export const RFLCharData = _.struct([
   _.ubit("padding_8", 1),
 
   _.char16be("creatorName", 0x14)
-]) as StructInstance<RFLCharData>;
+]);
 
-export const RFLStoreData = _.struct([
-  _.struct([RFLCharData]),
-  _.uint16("checksum")
-]) as StructInstance<RFLStoreData>;
-
-export interface RFLStoreData extends RFLCharData {
-  checksum: number;
-}
-export type RFLCharData = {
-  padding0: number;
-  gender: number;
-  birthMonth: number;
-  birthDay: number;
-  favoriteColor: number;
-  favorite: number;
-  name: string;
-  height: number;
-  build: number;
-  create_id: any;
-  faceType: number;
-  faceColor: number;
-  faceTex: number;
-  padding_2: number;
-  localonly: number;
-  type: number;
-  hairType: number;
-  hairColor: number;
-  hairFlip: number;
-  padding_3: number;
-  eyebrowType: number;
-  eyebrowRotate: number;
-  padding_4: number;
-  eyebrowColor: number;
-  eyebrowScale: number;
-  eyebrowY: number;
-  eyebrowX: number;
-  eyeType: number;
-  eyeRotate: number;
-  eyeY: number;
-  eyeColor: number;
-  eyeScale: number;
-  eyeX: number;
-  padding_5: number;
-  noseType: number;
-  noseScale: number;
-  noseY: number;
-  padding_6: number;
-  mouthType: number;
-  mouthColor: number;
-  mouthScale: number;
-  mouthY: number;
-  glassType: number;
-  glassColor: number;
-  glassScale: number;
-  glassY: number;
-  mustacheType: number;
-  beardType: number;
-  beardColor: number;
-  beardScale: number;
-  beardY: number;
-  moleType: number;
-  moleScale: number;
-  moleY: number;
-  moleX: number;
-  padding_8: number;
-  creatorName: string;
+// Wii Channel limits are narrower than the bit fields in several places.
+export const max = {
+  gender: 1, birthMonth: 12, birthDay: 31, favoriteColor: 11, favorite: 1,
+  height: 127, build: 127, faceType: 7, faceColor: 5, faceTex: 11, localonly: 1,
+  hairType: 71, hairColor: 7, hairFlip: 1,
+  eyebrowType: 23, eyebrowRotate: 11, eyebrowColor: 7, eyebrowScale: 8, eyebrowY: 18, eyebrowX: 12,
+  eyeType: 47, eyeRotate: 7, eyeY: 18, eyeColor: 5, eyeScale: 7, eyeX: 12,
+  noseType: 11, noseScale: 8, noseY: 18,
+  mouthType: 23, mouthColor: 2, mouthScale: 8, mouthY: 18,
+  glassType: 8, glassColor: 5, glassScale: 7, glassY: 20,
+  mustacheType: 3, beardType: 3, beardColor: 7, beardScale: 8, beardY: 16,
+  moleType: 1, moleScale: 8, moleY: 30, moleX: 16
 };
+export type Field = keyof typeof max;
+export type Mii = Record<Field, number> & {
+  name: string; creatorName: string; miiId: number; systemId: number;
+};
+export const monthDays = [0,31,29,31,30,31,30,31,31,30,31,30,31];
 
-// david picked by hand but should work
-export const Ver1ToVer3FacelineTex = [
-  [0, 0],
-  [1, 0],
-  [6, 0],
-  [9, 0],
-  [0, 5],
-  [0, 2],
-  [0, 3],
-  [0, 7],
-  [0, 8],
-  [10, 0],
-  [0, 9],
-  [0, 11]
-];
+export function newMii(): Mii {
+  const mii = RFLCharData.unpack(new Uint8Array(74));
+  // Normal, local Mii. A synthetic console ID avoids using hardware identifiers.
+  const stamp = Math.floor((Date.now() - Date.UTC(2006, 0, 1)) / 4000);
+  return Object.assign(mii, {
+    name: "Mii", miiId: (stamp & 0x1fffffff) + 0x80000000,
+    systemId: crypto.getRandomValues(new Uint32Array(1))[0] || 1,
+    height: 64, build: 64, localonly: 1, hairType: 33, hairColor: 1,
+    eyebrowType: 6, eyebrowColor: 1, eyebrowScale: 4, eyebrowRotate: 6, eyebrowY: 10, eyebrowX: 2,
+    eyeType: 2, eyeRotate: 4, eyeScale: 4, eyeY: 12, eyeX: 2,
+    noseType: 1, noseScale: 4, noseY: 9, mouthType: 23, mouthScale: 4, mouthY: 13,
+    glassScale: 4, glassY: 10, beardColor: 0, beardScale: 4, beardY: 10,
+    moleScale: 4, moleX: 2, moleY: 20
+  });
+}
 
-export function RFLStoreDataToMiiCreatorV4Data(
-  input: RFLStoreData
-): MiiCreatorV4Data {
-  const output: MiiCreatorV4Data = EmptyMiiCreatorV4Data();
-  console.log("input rfl data:", input);
-  output.beardColor = Ver3HairColorTable[input.beardColor];
-  output.beardType = input.beardType;
-  output.birthDay = input.birthDay;
-  output.birthMonth = input.birthMonth;
-  output.build = input.build;
-  output.createId.set(RFLCreateID.pack(input.create_id), 0);
-  output.creator = input.creatorName;
-  output.eyeColor = Ver3EyeColorTable[input.eyeColor];
-  output.eyeRotate = input.eyeRotate;
-  output.eyeScale = input.eyeScale;
-  output.eyeType = input.eyeType;
-  output.eyeX = input.eyeX;
-  output.eyeY = input.eyeY;
-  output.eyebrowColor = Ver3HairColorTable[input.eyebrowColor];
-  output.eyebrowRotate = input.eyebrowRotate;
-  output.eyebrowScale = input.eyebrowScale;
-  output.eyebrowType = input.eyebrowType;
-  output.eyebrowX = input.eyebrowX;
-  output.eyebrowY = input.eyebrowY;
-  output.facelineColor = Ver3FacelineColorTable[input.faceColor];
-  output.facelineType = input.faceType;
-  output.facelineMake = Ver1ToVer3FacelineTex[input.faceTex][0];
-  output.facelineWrinkle = Ver1ToVer3FacelineTex[input.faceTex][1];
-  output.favorite = input.favorite;
-  output.favoriteColor = input.favoriteColor;
-  output.gender = input.gender;
-  output.glassColor = Ver3GlassColorTable[input.glassColor];
-  output.glassScale = input.glassScale;
-  output.glassType = input.glassType;
-  output.glassY = input.glassY;
-  output.hairColor = Ver3HairColorTable[input.hairColor];
-  output.hairFlip = input.hairFlip;
-  output.hairType = input.hairType;
-  output.height = input.height;
-  output.moleScale = input.moleScale;
-  output.moleType = input.moleType;
-  output.moleX = input.moleX;
-  output.moleY = input.moleY;
-  output.mouthColor = Ver3MouthColorTable[input.mouthColor];
-  output.mouthScale = input.mouthScale;
-  output.mouthType = input.mouthType;
-  output.mouthY = input.mouthY;
-  output.mustacheScale = input.beardScale;
-  output.mustacheType = input.mustacheType;
-  output.mustacheY = input.beardY;
-  output.noseScale = input.noseScale;
-  output.noseType = input.noseType;
-  output.noseY = input.noseY;
-  output.nickname = input.name;
-  output.creator = input.creatorName;
+function validate(mii: Mii) {
+  for (const key of Object.keys(max) as Field[]) {
+    const n = mii[key];
+    if (!Number.isInteger(n) || n < (key === "eyebrowY" ? 3 : 0) || n > max[key])
+      throw new RangeError(key);
+  }
+  if ((!mii.birthMonth !== !mii.birthDay) || mii.birthDay > monthDays[mii.birthMonth])
+    throw new RangeError("birthday");
+  if (!mii.name.trim() || [mii.name, mii.creatorName].some(
+    text => text.length > 10 || /[\u0000-\u001f\ud800-\udfff\ufffd]/.test(text)
+  )) throw new RangeError("name");
+}
 
-  // miic features
-  output.facePaintColor = -1;
-  output.hatCommonColor = -1;
-  output.hatFavoriteColor = -1;
-  output.hatType = -1;
-  output.wigType = -1;
-  output.pantsColor = -1;
-  output.personality = -1;
-  output.shirtColor = -1;
+// CRC-16/CCITT, initial value 0, stored most significant byte first.
+function crc16(bytes: Uint8Array) {
+  let crc = 0;
+  for (const byte of bytes) {
+    crc ^= byte << 8;
+    for (let bit = 0; bit < 8; bit++)
+      crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+  }
+  return crc;
+}
 
-  return output;
+export function exportRSD(mii: Mii) {
+  validate(mii);
+  const bytes = new Uint8Array(76);
+  bytes.set(RFLCharData.pack(mii));
+  new DataView(bytes.buffer).setUint16(74, crc16(bytes.subarray(0, 74)));
+  return bytes;
+}
+
+export function readWii(bytes: Uint8Array): Mii {
+  if (bytes.length !== 74 && bytes.length !== 76) throw new RangeError("size");
+  if (bytes.length === 76 && crc16(bytes) !== 0) throw new Error("CRC");
+  const mii = RFLCharData.unpack(bytes);
+  validate(mii);
+  return mii;
 }
