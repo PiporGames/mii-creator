@@ -70,6 +70,7 @@ export class MiiEditor {
   };
 
   dirty: boolean;
+  onEdit?: () => void;
   ready: boolean;
   initialized: Promise<void>;
 
@@ -237,6 +238,7 @@ export class MiiEditor {
             this.render(forceRender, renderPart, bodyUpdateType);
             this.#updateCssVars();
             this.dirty = true;
+            this.onEdit?.();
           },
           icons: this.icons,
           mii: this.mii,

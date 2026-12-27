@@ -1,5 +1,5 @@
 import { StudioData } from "./struct/StudioData";
-import { exportRSD, faceTextures, newMii, readWii } from "./struct/RFLStoreData";
+import { crc16, exportRCD, faceTextures, newMii, readWii } from "./struct/RFLStoreData";
 import {
   Ver3EyeColorTable, Ver3GlassColorTable, Ver3HairColorTable, Ver3MouthColorTable
 } from "../constants/ColorTables";
@@ -18,12 +18,14 @@ interface Mii extends StudioData {
 }
 
 class Mii {
+  #original?: Uint8Array;
   eyeAspect = 3;
   eyebrowAspect = 3;
   mouthAspect = 3;
 
   constructor(bytes?: Uint8Array) {
     const w = bytes ? readWii(bytes) : newMii();
+    this.#original = bytes?.slice(0, 74);
     Object.assign(this, w, {
       nickname: w.name, creator: w.creatorName,
       facelineColor: w.faceColor, facelineType: w.faceType,
@@ -46,9 +48,9 @@ class Mii {
     [this.facelineMake, this.facelineWrinkle] = faceTextures[index];
   }
 
-  export(format: "rsd" | "studioData"): Uint8Array {
-    if (format === "studioData") return StudioData.pack(this);
-    return exportRSD({
+  export(format: "rcd" | "rsd" | "studioData"): Uint8Array<ArrayBuffer> {
+    if (format === "studioData") return new Uint8Array(StudioData.pack(this));
+    const raw = exportRCD({
       ...this, name: this.nickname, creatorName: this.creator,
       faceColor: this.facelineColor, faceType: this.facelineType, faceTex: this.faceTex,
       beardScale: this.mustacheScale, beardY: this.mustacheY,
@@ -59,6 +61,23 @@ class Mii {
       glassColor: Ver3GlassColorTable.indexOf(this.glassColor),
       mouthColor: Ver3MouthColorTable.indexOf(this.mouthColor)
     });
+    if (this.#original) {
+      // Reapply only changes to the decoded fields; padding in untouched fields
+      // (including bytes after a name's terminator) belongs to the source file.
+      const original = readWii(this.#original);
+      const before = exportRCD(original);
+      const packed = raw.slice();
+      for (let i = 0; i < raw.length; i++) {
+        raw[i] = this.#original[i] ^ before[i] ^ raw[i];
+      }
+      if (original.name !== this.nickname) raw.set(packed.subarray(2, 22), 2);
+      if (original.creatorName !== this.creator) raw.set(packed.subarray(54, 74), 54);
+    }
+    if (format === "rcd") return raw;
+    const rsd = new Uint8Array(76);
+    rsd.set(raw);
+    new DataView(rsd.buffer).setUint16(74, crc16(raw));
+    return rsd;
   }
 }
 

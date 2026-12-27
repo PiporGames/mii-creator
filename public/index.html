@@ -17,12 +17,22 @@
         <h1>Edit<span>Mii</span> <small>Wii</small></h1>
         <button id="new"><svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></svg><span data-t="Nuevo"></span></button>
         <button id="open"><svg viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h8v3M3 19l3-8h16l-3 8z"/></svg><span data-t="Abrir"></span></button>
-        <input hidden type="file" id="file" accept=".rsd,.rcd,.miigx,.mae,.mii">
+        <input hidden type="file" id="file" accept=".dat,.rsd,.rcd,.miigx,.mae,.mii">
         <button id="export"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></svg><span data-t="Exportar .RSD"></span></button>
+        <button id="export-rcd" title="RCD">RCD</button>
         <button id="settings" data-label="Ajustes"><svg viewBox="0 0 24 24"><path d="M3 7h5m5 0h8M3 17h9m5 0h4"/><circle cx="10.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
       </div>
     </header>
     <p id="loading" role="status">Cargando…</p>
+    <aside id="library" hidden>
+      <label id="db-name" for="db-slot"></label>
+      <select id="db-slot"></select>
+      <button id="db-add"></button>
+      <button id="db-delete"></button>
+      <button id="db-export"></button>
+      <button id="db-close"></button>
+      <span id="db-status" role="status"></span>
+    </aside>
     <dialog aria-labelledby="heading">
       <form method="dialog">
         <h2 id="heading" data-t="Ajustes"></h2>

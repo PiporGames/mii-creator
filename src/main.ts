@@ -1,13 +1,14 @@
 import "./util/PrepareThree";
 import { MiiEditor } from "./class/MiiEditor";
-import Mii from "./class/MiiData";
 import { getSoundManager, loadBaseSounds, playSound } from "./class/audio/SoundManager";
 import { prepareFFLAsync } from "./util/FFLLoader";
 import { getSetting, shaders } from "./util/SettingsHelper";
+import { download, MiiLibrary, type FilePort, type OpenedFile } from "./ui/MiiLibrary";
 
 declare global {
   interface Window {
     editor: MiiEditor | null;
+    miiFiles?: FilePort;
     eyeScleraHack?: boolean;
   }
 }
@@ -21,6 +22,7 @@ const dialog = document.querySelector("dialog")!;
 const audio = document.querySelector("audio")!;
 const sounds = getSoundManager();
 let editor: MiiEditor;
+let library: MiiLibrary;
 language.value = localStorage.getItem("editmii.lang") === "en" ? "en" : "es";
 const text = (es: string, en: string) => language.value === "en" ? en : es;
 
@@ -65,58 +67,71 @@ effects.onchange = () => {
   } else sounds.mute();
 };
 
-function canReplace() {
-  return !editor.dirty || confirm(text("¿Descartar los cambios sin exportar?", "Discard unexported changes?"));
+async function openFile(source: File): Promise<OpenedFile> {
+  if (source.size > 2_000_000) throw new Error(text("Archivo demasiado grande.", "File is too large."));
+  return { name: source.name, bytes: new Uint8Array(await source.arrayBuffer()) };
 }
-async function replace(mii: Mii) {
-  if (!canReplace()) return;
-  await editor.refresh(mii);
-  editor.dirty = false;
+async function openFrom(getFile: () => Promise<OpenedFile | undefined>) {
+  if (!library) return;
+  try {
+    const source = await getFile();
+    if (source) await library.open(source);
+  } catch (error) {
+    alert((error as Error).message);
+  }
 }
-$("new").onclick = () => replace(new Mii());
-$("open").onclick = () => file.click();
+$("new").onclick = () => library.newMii();
+$("open").onclick = () => window.miiFiles ? openFrom(() => window.miiFiles!.open()) : file.click();
 file.onchange = async () => {
   const source = file.files?.[0];
   file.value = "";
-  if (!source) return;
-  let mii: Mii;
-  try {
-    if (![74, 76].includes(source.size) || (/\.rsd$/i.test(source.name) && source.size !== 76))
-      throw new RangeError("size");
-    mii = new Mii(new Uint8Array(await source.arrayBuffer()));
-  } catch {
-    alert(text("Archivo de Wii no válido. Comprueba los datos y el CRC.", "Invalid Wii file. Check data and CRC."));
+  if (source) await openFrom(() => openFile(source));
+};
+document.addEventListener("dragover", event => {
+  if (event.dataTransfer?.types.includes("Files")) event.preventDefault();
+});
+document.addEventListener("drop", event => {
+  const transfer = event.dataTransfer;
+  if (!transfer?.files.length) return;
+  event.preventDefault();
+  if (transfer.files.length !== 1) {
+    alert(text("Arrastra un archivo cada vez.", "Drop one file at a time."));
     return;
   }
-  await replace(mii);
-};
-$("export").onclick = () => {
+  const source = transfer.files[0];
+  void openFrom(() => window.miiFiles ? window.miiFiles.drop(transfer) : openFile(source));
+});
+function exportMii(format: "rcd" | "rsd") {
   const error = [...editor.errors.values()].find(entry => !entry.valid);
   if (error) return alert(error.reason);
   const mii = editor.mii;
   let bytes;
   try {
-    bytes = mii.export("rsd");
+    bytes = mii.export(format);
   } catch (error) {
     alert(text("Revisa este campo antes de exportar: ", "Check this field before exporting: ") + (error as Error).message);
     return;
   }
-  const link = document.createElement("a");
-  link.download = mii.nickname.trim().replace(/[\\/:*?"<>|]/g, "_") + ".RSD";
-  link.href = URL.createObjectURL(new Blob([bytes.slice()], { type: "application/octet-stream" }));
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  editor.dirty = false;
+  download(bytes, mii.nickname.trim().replace(/[\\/:*?"<>|]/g, "_") + "." + format.toUpperCase());
+  if (!library.active) editor.dirty = false;
   editor.ui.scene.playEndingAnimation();
+}
+$("export").onclick = () => exportMii("rsd");
+$("export-rcd").onclick = () => exportMii("rcd");
+$("db-add").onclick = () => {
+  if ([...editor.errors.values()].some(error => !error.valid)) return;
+  try { void library.install(editor.mii.export("rcd")); }
+  catch (error) { alert((error as Error).message); }
 };
 window.addEventListener("beforeunload", e => {
-  if (editor?.dirty) { e.preventDefault(); e.returnValue = true; }
+  if (library?.hasUnsavedChanges) { e.preventDefault(); e.returnValue = true; }
 });
 
 $("settings").onclick = () => dialog.showModal();
 language.onchange = () => {
   localStorage.setItem("editmii.lang", language.value);
   translate();
+  library.render();
   editor.refresh();
 };
 shader.onchange = () => {
@@ -131,8 +146,10 @@ async function start() {
   await prepareFFLAsync();
   editor = new MiiEditor();
   await editor.initialized;
+  library = new MiiLibrary(editor, text);
   $("loading").hidden = true;
   document.querySelector("header")!.inert = false;
+  if (window.miiFiles) await openFrom(() => window.miiFiles!.startup());
 }
 start().catch(error => {
   console.error(error);

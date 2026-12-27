@@ -1,5 +1,24 @@
 * { box-sizing: border-box }
 [hidden] { display: none !important }
+#library {
+  position: absolute;
+  top: var(--bar);
+  z-index: 4;
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 4px;
+  background: #e8f1f4;
+}
+#library button, #library select { min-height: 34px; padding: 0 8px; }
+.library-open .ui-base { top: calc(var(--bar) + 60px); height: calc(100dvh - var(--bar) - 66px); }
+@media (max-width: 760px) {
+  .library-open .ui-base { top: calc(var(--bar) + 114px); height: calc(100dvh - var(--bar) - 114px); }
+}
 :root {
   font: 16px NTLG, "Trebuchet MS", sans-serif;
   color: #384b55;

@@ -130,7 +130,7 @@ function validate(mii: Mii) {
 }
 
 // CRC-16/CCITT, initial value 0, stored most significant byte first.
-function crc16(bytes: Uint8Array) {
+export function crc16(bytes: Uint8Array) {
   let crc = 0;
   for (const byte of bytes) {
     crc ^= byte << 8;
@@ -140,10 +140,14 @@ function crc16(bytes: Uint8Array) {
   return crc;
 }
 
-export function exportRSD(mii: Mii) {
+export function exportRCD(mii: Mii) {
   validate(mii);
+  return RFLCharData.pack(mii) as Uint8Array<ArrayBuffer>;
+}
+
+export function exportRSD(mii: Mii) {
   const bytes = new Uint8Array(76);
-  bytes.set(RFLCharData.pack(mii));
+  bytes.set(exportRCD(mii));
   new DataView(bytes.buffer).setUint16(74, crc16(bytes.subarray(0, 74)));
   return bytes;
 }
