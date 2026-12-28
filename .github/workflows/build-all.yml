@@ -1,0 +1,49 @@
+name: Build web and desktop
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-all:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web and desktop
+        shell: pwsh
+        run: ./desktop/build.ps1
+
+      - name: Upload web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: EditMii-web
+          path: public/
+          if-no-files-found: error
+
+      - name: Upload Windows executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: EditMii-windows-x64
+          path: out/desktop/EditMii.exe
+          if-no-files-found: error
