@@ -1,8 +1,12 @@
 name: Build Windows desktop app
 
 on:
-  push:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Release version, without the leading v
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -41,3 +45,26 @@ jobs:
           name: EditMii-windows-x64
           path: out/desktop/EditMii.exe
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/public'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Windows executable
+        uses: actions/download-artifact@v4
+        with:
+          name: EditMii-windows-x64
+          path: release-assets
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ inputs.version }}
+          name: EditMii v${{ inputs.version }}
+          generate_release_notes: true
+          files: release-assets/EditMii.exe
+          overwrite_files: false
