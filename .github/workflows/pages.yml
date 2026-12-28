@@ -2,8 +2,6 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches:
-      - public
   workflow_dispatch:
 
 permissions:
@@ -38,6 +36,7 @@ jobs:
           path: ./public
 
   deploy:
+    if: github.ref_name == 'public'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
