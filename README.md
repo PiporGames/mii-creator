@@ -1,4 +1,4 @@
-# EditMii · Wii
+# EditMii
 
 A stripped down version of Kat21's Mii Creator web app, with a brand new Wii theme, Wii export compatibility added, and no required login.
 
@@ -31,3 +31,7 @@ Put the EXE beside `UserData` to open `UserData\NAND\shared2\menu\FaceLib\RFL_DB
 - Mii Creator by Kat21, forked by AnonymousUser98.
 - 3D rendering by [FFL.js](https://github.com/ariankordi/FFL.js) and Three.js.
 - Wii format documented by [WiiBrew](https://wiibrew.org/wiki/Mii_data); test sample from [MiiDataFiles](https://github.com/HEYimHeroic/MiiDataFiles).
+
+#### Responsible Use of AI
+
+> This project is a stripped down version of someone else's work, which has been rebuilt entirely using artificial intelligence, while being supervised and controlled by real humans.
