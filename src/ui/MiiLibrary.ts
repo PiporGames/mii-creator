@@ -348,8 +348,6 @@ export class MiiLibrary {
       if (/\.rsd$/i.test(name) && bytes.length !== 76) throw new Error("invalid-mii");
       const mii = new Mii(bytes);
       const raw = mii.export("rcd");
-      // Match the portable importer for standalone files only.
-      raw[0] &= 0x7f;
       if (this.db) {
         if (this.slot < 0 && this.editor.dirty && !await this.canLeave()) return;
         await this.insert(raw);

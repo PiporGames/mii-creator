@@ -31,7 +31,7 @@ export class RflDatabase {
       if (!raw.some(Boolean)) continue;
       try {
         const mii = readWii(raw);
-        const valid = !(raw[0] & 0x80) && raw.subarray(24, 32).some(Boolean);
+        const valid = raw.subarray(24, 32).some(Boolean);
         entries.push({ slot, name: mii.name, valid });
       } catch {
         entries.push({ slot, name: "", valid: false });
@@ -44,7 +44,7 @@ export class RflDatabase {
     const original = this.record(slot);
     if (raw) {
       readWii(raw);
-      if (raw.length !== size || raw[0] & 0x80 || !raw.subarray(24, 32).some(Boolean))
+      if (raw.length !== size || !raw.subarray(24, 32).some(Boolean))
         throw new Error("invalid-mii");
       if (original.some(Boolean) && !matches(original.subarray(24, 32), raw.subarray(24, 32)))
         throw new Error("different-id");
