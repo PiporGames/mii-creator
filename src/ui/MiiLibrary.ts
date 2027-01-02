@@ -327,11 +327,43 @@ export class MiiLibrary {
 
   get active() { return !!this.db; }
 
-  open(file: OpenedFile) {
+  private async chooseDroppedDatabase() {
+    const dialog = document.querySelector<HTMLDialogElement>("#db-drop-dialog")!;
+    document.querySelector("#db-drop-heading")!.textContent = this.text("Base de datos de Miis", "Mii database");
+    document.querySelector("#db-drop-description")!.textContent = this.db
+      ? this.text("Abre la nueva base o añade sus Miis a la base activa. No se sobrescribirán los Miis existentes.",
+        "Open the new database or add its Miis to the active database. Existing Miis won’t be overwritten.")
+      : this.text("No hay una base activa donde importar los Miis.", "There is no active database to import the Miis into.");
+    button("drop-load").textContent = this.text("Cargar nueva base", "Open new database");
+    button("drop-import").textContent = this.text("Importar Miis a la base activa", "Import Miis into active database");
+    button("drop-import").disabled = !this.db;
+    button("drop-cancel").textContent = this.text("Cancelar", "Cancel");
+    dialog.returnValue = "";
+    const closed = new Promise<void>(resolve => dialog.addEventListener("close", () => resolve(), { once: true }));
+    dialog.showModal();
+    await closed;
+    return dialog.returnValue;
+  }
+
+  open(file: OpenedFile, dropped = false) {
     return this.run(async () => {
       const { name, bytes } = file;
       if (/\.dat$/i.test(name) || new TextDecoder().decode(bytes.subarray(0, 4)) === "RNOD") {
         const db = new RflDatabase(bytes);
+        if (dropped) {
+          const choice = await this.chooseDroppedDatabase();
+          if (choice === "import" && this.db) {
+            await this.flush(true);
+            const { database, imported, skipped } = this.db.mergeFrom(db);
+            await this.commit(database);
+            this.actions.close();
+            this.show();
+            this.setStatus(this.text(`Importados: ${imported}. Omitidos: ${skipped}.`,
+              `Imported: ${imported}. Skipped: ${skipped}.`));
+            return;
+          }
+          if (choice !== "load") return;
+        }
         if (!await this.canLeave()) return;
         this.actions.close();
         this.source = file;

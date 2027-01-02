@@ -179,10 +179,11 @@ dialog button { width: 100%; margin-top: 24px }
 #mii-library button:disabled { opacity: .55; cursor: default }
 #db-dialog-status { margin-top: 12px }
 #mii-library #db-export { width: auto; margin-top: 16px }
-#mii-actions { width: min(340px, 92vw); background: #f5fafc }
+#mii-actions, #db-drop-dialog { width: min(340px, 92vw); background: #f5fafc }
 #db-selection { margin: 0 0 14px; overflow-wrap: anywhere }
 .mii-action-buttons { display: grid; gap: 8px }
-#mii-actions button { margin: 0 }
+#mii-actions button, #db-drop-dialog button { margin: 0 }
+#db-drop-dialog button:disabled { opacity: .55; cursor: default }
 #mii-actions #db-delete { color: #a22525 }
 #db-action-status { margin-bottom: 0 }
 @media (max-width: 680px) {

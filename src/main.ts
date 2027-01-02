@@ -72,11 +72,11 @@ async function openFile(source: File): Promise<OpenedFile> {
   if (source.size > 2_000_000) throw new Error(text("Archivo demasiado grande.", "File is too large."));
   return { name: source.name, bytes: new Uint8Array(await source.arrayBuffer()) };
 }
-async function openFrom(getFile: () => Promise<OpenedFile | undefined>) {
+async function openFrom(getFile: () => Promise<OpenedFile | undefined>, dropped = false) {
   if (!library) return;
   try {
     const source = await getFile();
-    if (source) await library.open(source);
+    if (source) await library.open(source, dropped);
   } catch (error) {
     alert((error as Error).message);
   }
@@ -100,7 +100,7 @@ document.addEventListener("drop", event => {
     return;
   }
   const source = transfer.files[0];
-  void openFrom(() => window.miiFiles ? window.miiFiles.drop(transfer) : openFile(source));
+  void openFrom(() => window.miiFiles ? window.miiFiles.drop(transfer) : openFile(source), true);
 });
 $("export").onclick = () => {
   const error = [...editor.errors.values()].find(entry => !entry.valid);

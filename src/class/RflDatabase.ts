@@ -52,14 +52,40 @@ export class RflDatabase {
     } else if (!original.some(Boolean)) return this;
     const bytes = this.bytes.slice();
     bytes.set(raw ?? new Uint8Array(size), offset(slot));
+    return this.withChecksum(bytes);
+  }
+
+  private withChecksum(bytes: Uint8Array<ArrayBuffer>) {
     new DataView(bytes.buffer).setUint16(checksum, crc16(bytes.subarray(0, checksum)));
     return new RflDatabase(bytes);
   }
 
-  findImportSlot(raw: Uint8Array) {
+  mergeFrom(source: RflDatabase) {
+    const bytes = this.bytes.slice();
+    let imported = 0;
+    let skipped = 0;
+    for (const entry of source.list()) {
+      if (!entry.valid) {
+        skipped++;
+        continue;
+      }
+      const raw = source.record(entry.slot);
+      const { slot } = this.findImportSlot(raw, bytes);
+      const start = offset(slot);
+      if (bytes.subarray(start, start + size).some(Boolean)) {
+        skipped++;
+        continue;
+      }
+      bytes.set(raw, start);
+      imported++;
+    }
+    return { database: imported ? this.withChecksum(bytes) : this, imported, skipped };
+  }
+
+  findImportSlot(raw: Uint8Array, bytes = this.bytes) {
     let free = -1;
     for (let slot = 0; slot < slots; slot++) {
-      const existing = this.record(slot);
+      const existing = bytes.subarray(offset(slot), offset(slot) + size);
       if (!existing.some(Boolean)) {
         if (free === -1) free = slot;
       } else if (matches(existing.subarray(24, 32), raw.subarray(24, 32))) {

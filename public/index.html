@@ -60,6 +60,15 @@
       </div>
       <p id="db-action-status" role="status" hidden></p>
     </dialog>
+    <dialog id="db-drop-dialog" aria-labelledby="db-drop-heading" aria-describedby="db-drop-description">
+      <h2 id="db-drop-heading"></h2>
+      <p id="db-drop-description"></p>
+      <form method="dialog" class="mii-action-buttons">
+        <button id="db-drop-load" value="load"></button>
+        <button id="db-drop-import" value="import"></button>
+        <button id="db-drop-cancel" value="cancel" autofocus></button>
+      </form>
+    </dialog>
     <dialog id="settings-dialog" aria-labelledby="heading">
       <form method="dialog">
         <h2 id="heading" data-t="Ajustes"></h2>
